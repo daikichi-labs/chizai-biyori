@@ -530,9 +530,7 @@ window.addEventListener('appinstalled', () => {
   refreshGuide();
 });
 function installGuide() {
-  if (appMode()) return `<details class="install"><summary>オフライン学習</summary>
-    <p id="status" role="status">${offlineStatus}</p>
-    <p>教材の保存後は、通信なしで問題・解説・用語・収録条文を確認できます。e-Govのリンク先は通信が必要です。</p></details>`;
+  if (appMode()) return '';
   return `<details class="install"><summary>ホーム画面に追加・オフライン学習</summary>
  <p id="status" role="status">${offlineStatus}</p>
  <button id="installButton" ${promptInstall ? '' : 'hidden'} onclick="installApp()">アプリをインストール</button>

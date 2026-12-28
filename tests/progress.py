@@ -31,9 +31,9 @@ def check(base, browser):
         app.goto(base)
         for selector in ['nav button:last-child', 'nav .logo']:
             app.click(selector)
-            assert 'ホーム画面に追加' not in app.text_content('.install')
+            assert not app.locator('.install').count()
             assert not app.locator('#installButton').count()
-            assert app.locator('#status').count()==1
+            assert not app.locator('#status').count()
         app.close()
     page.click('.install summary')
     assert not page.locator('#installButton[hidden]').is_visible()

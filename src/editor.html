@@ -140,7 +140,9 @@
       </label>
       <label>正解<input required name="answer" /></label>
       <label>誤答 1<input required name="wrong1" /></label>
+      <label>誤答 1 を選んだときの解説<textarea required name="why1" placeholder="どこで混同しやすいかを一言で"></textarea></label>
       <label>誤答 2<input required name="wrong2" /></label>
+      <label>誤答 2 を選んだときの解説<textarea required name="why2" placeholder="この選択肢が当てはまらない理由"></textarea></label>
       <small>出題時に選択肢の順番は自動で入れ替わります。</small>
     </section>
     <section>
@@ -205,6 +207,8 @@
       for (const key of ['topic', 'prompt', 'answer', 'explanation']) setField(key, q[key]);
       setField('wrong1', q.distractors[0]);
       setField('wrong2', q.distractors[1]);
+      setField('why1', q.feedback?.[0] || '');
+      setField('why2', q.feedback?.[1] || '');
       setField('lawFocus', q.lawFocus.join('\n'));
       setField('promptFocus', q.promptFocus.join('\n'));
       setField(
@@ -226,6 +230,11 @@
         draft.distractors = [draft.wrong1, draft.wrong2];
         delete draft.wrong1;
         delete draft.wrong2;
+        if (draft.why1 === draft.why2)
+          throw Error('誤答の解説はそれぞれの選択肢に合わせてください。');
+        draft.feedback = [draft.why1, draft.why2];
+        delete draft.why1;
+        delete draft.why2;
         if (new Set([draft.answer, ...draft.distractors]).size !== 3)
           throw Error('選択肢が重複しています。');
         for (const [key, body] of [

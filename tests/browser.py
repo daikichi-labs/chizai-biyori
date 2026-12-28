@@ -1,17 +1,10 @@
 """Offline Chromium regression tests. Run python3 tests/browser.py from the repo."""
-import json
-from pathlib import Path
-from shutil import which
-from playwright.sync_api import sync_playwright
 
-ROOT = Path(__file__).resolve().parent.parent
+from playwright.sync_api import sync_playwright
+from support import launch, page_at_index
 
 
 def exercise(page):
-    page.set_default_timeout(3500)
-    page.route("http://localhost/**", lambda route: route.fulfill(
-        content_type="text/html", body=(ROOT / "index.html").read_text(encoding="utf-8")))
-    page.goto("http://localhost/")
     for width in [320, 375, 430, 768, 1280]:
         page.set_viewport_size({"width": width, "height": 740})
         assert page.evaluate("document.body.scrollWidth <= innerWidth")
@@ -19,9 +12,15 @@ def exercise(page):
     # Sessions from the previous 12-question app have no run.mode.
     state = {
         "h": {"0": {"n": 1, "ok": 0, "t": 20, "due": 20, "streak": 0}},
-        "run": {"ids": [0, 1, 2], "cat": -1, "orders": [[2, 1, 3], [1, 3, 2], [3, 1, 2]],
-                "pos": 0, "answers": [2]},
-        "showLaw": True, "counts": [0, 2, 0, 1],
+        "run": {
+            "ids": [0, 1, 2],
+            "cat": -1,
+            "orders": [[2, 1, 3], [1, 3, 2], [3, 1, 2]],
+            "pos": 0,
+            "answers": [2],
+        },
+        "showLaw": True,
+        "counts": [0, 2, 0, 1],
     }
     page.evaluate("(state)=>localStorage.setItem('chizai', JSON.stringify(state))", state)
     page.reload()
@@ -116,7 +115,8 @@ def exercise(page):
       for(const id of [0,1,2])s.h[id]={n:1,ok:0,streak:0,due:now+id}
       if(selectQuestions(-1,'mix',now).join()!=='0,1,3')throw Error('mix')
       if(selectQuestions(-1,'review',now).join()!=='0,1,2')throw Error('review')
-      if(selectQuestions(-1,'new',now).join()!=='3,4,5')throw Error('new')
+      if(selectQuestions(-1,'new',now).join()!=='3,52,53')throw Error('new subjects')
+      if(new Set(studyOrder.slice(0,6).map(q=>q.subject)).size!==6)throw Error('subject mix')
       s.h={}
       for(const days of [1,3,7,14,14]){
         start(-1)
@@ -131,11 +131,7 @@ def exercise(page):
 
 
 if __name__ == "__main__":
-    with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=which("chromium"))
-        page = browser.new_page()
+    with sync_playwright() as p, launch(p) as browser:
         errors = []
-        page.on("pageerror", lambda error: errors.append(str(error)))
-        exercise(page)
+        exercise(page_at_index(browser, errors))
         assert not errors, errors
-        browser.close()

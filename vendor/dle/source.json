@@ -1,0 +1,8 @@
+{
+  "source": "https://github.com/daikichi-labs/daikichi-learning-engine",
+  "commit": "49bd481b501a83ba9498490cd870b9cf1a2a8e16",
+  "sha256": {
+    "learning-core.js": "44a9c9c373cb3888ce4cffcd9183a714f5b893fbcd0dd71c9cc55f8e5b5651e1",
+    "learning-core.test.js": "21762f3c175c12a9599d8d2418612efcc5debe7aadb3ad755cff29c19bd6334d"
+  }
+}

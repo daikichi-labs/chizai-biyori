@@ -1,25 +1,41 @@
 """Validate the editable lessons, then assemble a self-contained GitHub Pages app."""
+
 import argparse
 import datetime
+import hashlib
 import json
-from pathlib import Path
 import re
-from urllib.request import urlopen
 import xml.etree.ElementTree as ET
+from pathlib import Path
+from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 SOURCE = ROOT / "src"
 SNAPSHOT = DATA / "articles.json"
+CORE = ROOT / "vendor" / "dle"
 # Keep this order for saved sessions. Each question also has a permanent numeric ID.
 LAWS = {
     "patent": ("特許法", "334AC0000000121"),
     "copyright": ("著作権法", "345AC0000000048"),
     "trademark": ("商標法", "334AC0000000127"),
     "design": ("意匠法", "334AC0000000125"),
+    "utility": ("実用新案法", "334AC0000000123"),
+    "competition": ("不正競争防止法", "405AC0000000047"),
 }
-FIELDS = {"id", "topic", "article", "prompt", "answer", "distractors", "explanation",
-          "terms", "promptFocus", "lawFocus"}
+FIELDS = {
+    "id",
+    "topic",
+    "article",
+    "prompt",
+    "answer",
+    "distractors",
+    "explanation",
+    "terms",
+    "promptFocus",
+    "lawFocus",
+    "feedback",
+}
 
 
 def load(path):
@@ -29,6 +45,8 @@ def load(path):
 def text(element):
     if element is None:
         return ""
+    if element.findall("Column"):
+        return "　".join(text(child) for child in element)
     return "".join(part.strip() for part in element.itertext())
 
 
@@ -40,8 +58,17 @@ def article_text(doc, number):
         for rt in ruby.findall("Rt"):
             ruby.remove(rt)
     # Stop on unsupported structures instead of silently dropping a table or formula.
-    tags = {"Article", "ArticleCaption", "ArticleTitle", "Paragraph", "ParagraphNum",
-            "ParagraphSentence", "Sentence", "Column", "Ruby"}
+    tags = {
+        "Article",
+        "ArticleCaption",
+        "ArticleTitle",
+        "Paragraph",
+        "ParagraphNum",
+        "ParagraphSentence",
+        "Sentence",
+        "Column",
+        "Ruby",
+    }
     for tag in ("Item", "Subitem1", "Subitem2", "Subitem3"):
         tags.update({tag, tag + "Title", tag + "Sentence"})
     unknown = {element.tag for element in article.iter()} - tags
@@ -54,8 +81,12 @@ def article_text(doc, number):
         for part in p.iter():
             if part.tag == "Item" or re.fullmatch(r"Subitem[1-3]", part.tag):
                 depth = 0 if part.tag == "Item" else int(part.tag[-1])
-                lines.append("　" * depth + text(part.find(part.tag + "Title"))
-                             + "　" + text(part.find(part.tag + "Sentence")))
+                lines.append(
+                    "　" * depth
+                    + text(part.find(part.tag + "Title"))
+                    + "　"
+                    + text(part.find(part.tag + "Sentence"))
+                )
     if len(lines) < 2 or not lines[0]:
         raise ValueError(f"条文を取得できません: {number}")
     return "\n".join(lines)
@@ -92,18 +123,36 @@ def validate(lessons, snapshot):
             ref = f"{law} #{q.get('id')}"
             check(set(q) == FIELDS, f"{ref}: 項目の過不足 {set(q) ^ FIELDS}")
             idx = q["id"]
-            check(type(idx) is int and 0 <= idx < 2**31 and idx not in ids, ref + ": IDの重複または不正")
+            check(
+                type(idx) is int and 0 <= idx < 2**31 and idx not in ids,
+                ref + ": IDの重複または不正",
+            )
             ids.add(idx)
             for field in ("topic", "prompt", "article", "answer", "explanation"):
                 check(nonempty(q[field]), ref + ": " + field)
             check(q["prompt"] not in prompts, ref + ": 重複する問題")
             prompts.add(q["prompt"])
             check(re.fullmatch(r"[1-9][0-9]*(_[1-9][0-9]*)*", q["article"]), ref + ": 条番号")
-            check(isinstance(q["distractors"], list) and len(q["distractors"]) == 2
-                  and all(map(nonempty, q["distractors"]))
-                  and len(set([q["answer"], *q["distractors"]])) == 3, ref + ": 選択肢")
-            check(isinstance(q["terms"], dict) and q["terms"] and
-                  all(nonempty(k) and nonempty(v) for k, v in q["terms"].items()), ref + ": 用語")
+            check(
+                isinstance(q["distractors"], list)
+                and len(q["distractors"]) == 2
+                and all(map(nonempty, q["distractors"]))
+                and len({q["answer"], *q["distractors"]}) == 3,
+                ref + ": 選択肢",
+            )
+            check(
+                isinstance(q["terms"], dict)
+                and q["terms"]
+                and all(nonempty(k) and nonempty(v) for k, v in q["terms"].items()),
+                ref + ": 用語",
+            )
+            check(
+                isinstance(q["feedback"], list)
+                and len(q["feedback"]) == 2
+                and all(map(nonempty, q["feedback"]))
+                and q["feedback"][0] != q["feedback"][1],
+                ref + ": 誤答別の解説",
+            )
             original = snapshot["articles"][law].get(q["article"])
             check(original, ref + ": 原文なし。python3 build.py --refresh を実行してください")
             for key, target in (("promptFocus", q["prompt"]), ("lawFocus", original)):
@@ -111,23 +160,42 @@ def validate(lessons, snapshot):
                 check(isinstance(phrases, list) and phrases, ref + ": " + key)
                 end = 0
                 for phrase in phrases:
-                    check(nonempty(phrase) and target.find(phrase, end) >= 0,
-                          f"{ref}: {key}の文字列または順番が不一致「{phrase}」")
+                    check(
+                        nonempty(phrase) and target.find(phrase, end) >= 0,
+                        f"{ref}: {key}の文字列または順番が不一致「{phrase}」",
+                    )
                     end = target.find(phrase, end) + len(phrase)
 
 
 def assemble(lessons, snapshot):
+    pin = load(CORE / "source.json")
+    for name in ("learning-core.js", "learning-core.test.js"):
+        digest = hashlib.sha256((CORE / name).read_bytes()).hexdigest()
+        check(digest == pin["sha256"][name], f"共通部品の版が一致しません: {name}")
     src = (SOURCE / "page.html").read_text(encoding="utf-8")
     bank = {
         "subjects": [{"name": title, "law": law_id} for title, law_id in LAWS.values()],
-        "items": sorted([dict(q, subject=i) for i, key in enumerate(LAWS)
-                         for q in lessons[key]], key=lambda q: q["id"]),
+        "items": sorted(
+            [dict(q, subject=i) for i, key in enumerate(LAWS) for q in lessons[key]],
+            key=lambda q: q["id"],
+        ),
         "articles": [snapshot["articles"][law] for law in LAWS],
-        "retrieved": snapshot["retrieved"]
+        "readings": load(DATA / "readings.json"),
+        "retrieved": snapshot["retrieved"],
     }
-    parts = {"STYLE": (SOURCE / "style.css").read_text(encoding="utf-8"),
-             "APP": (SOURCE / "app.js").read_text(encoding="utf-8"),
-             "BANK": json.dumps(bank, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")}
+    parts = {
+        "STYLE": "\n".join(
+            (SOURCE / name).read_text(encoding="utf-8") for name in ("style.css", "notebook.css")
+        ),
+        "CORE": (CORE / "learning-core.js").read_text(encoding="utf-8"),
+        "APP": "\n".join(
+            (SOURCE / name).read_text(encoding="utf-8")
+            for name in ("records.js", "app.js", "notebook.js", "glossary.js", "backup.js")
+        ),
+        "BANK": json.dumps(bank, ensure_ascii=False, separators=(",", ":")).replace(
+            "<", r"\u003c"
+        ),
+    }
     for key, value in parts.items():
         token = "{{" + key + "}}"
         check(src.count(token) == 1, token)
@@ -136,9 +204,15 @@ def assemble(lessons, snapshot):
 
 
 def editor_html(lessons, snapshot):
-    catalog = {key: {"title": LAWS[key][0], "articles": snapshot["articles"][key],
-                     "example": rows[0], "prompts": [q["prompt"] for q in rows]}
-               for key, rows in lessons.items()}
+    catalog = {
+        key: {
+            "title": LAWS[key][0],
+            "articles": snapshot["articles"][key],
+            "example": rows[0],
+            "prompts": [q["prompt"] for q in rows],
+        }
+        for key, rows in lessons.items()
+    }
     encoded = json.dumps(catalog, ensure_ascii=False).replace("<", r"\u003c")
     return (SOURCE / "editor.html").read_text(encoding="utf-8").replace("{{CATALOG}}", encoded)
 
@@ -163,7 +237,9 @@ def save_json(path, obj):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--check", action="store_true", help="Verify the published HTML without writing")
+    modes.add_argument(
+        "--check", action="store_true", help="Verify the published HTML without writing"
+    )
     modes.add_argument("--refresh", action="store_true", help="Refresh the e-Gov snapshot")
     modes.add_argument("--xml-dir", type=Path, help="Import e-Gov XML files named LAW_ID.xml")
     modes.add_argument("--editor", action="store_true", help="Generate an offline question editor")
@@ -179,7 +255,9 @@ def main():
     if opts.editor:
         (ROOT / "editor.html").write_text(editor_html(lessons, snapshot), encoding="utf-8")
     elif opts.check:
-        check(index.read_text(encoding="utf-8") == page, "index.html が古いため再ビルドしてください")
+        check(
+            index.read_text(encoding="utf-8") == page, "index.html が古いため再ビルドしてください"
+        )
     else:
         if refresh:
             save_json(SNAPSHOT, snapshot)

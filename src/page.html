@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#236449">
-  <meta name="description" content="特許法・著作権法・商標法・意匠法の三択問題を、スキマ時間に3問ずつ。用語と根拠条文を確認して、苦手な論点を復習できます。">
+  <meta name="description" content="特許法・著作権法・商標法・意匠法・実用新案法・不正競争防止法を、スキマ時間に3問ずつ。用語と根拠条文を確認して、復習ノートで苦手な論点を振り返れます。">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./owl-180.png">
   <link rel="icon" href="./owl-192.png">
@@ -15,6 +15,12 @@
 </head>
 <body>
 <header><nav aria-label="メイン"></nav></header>
+<aside id="storageWarning" role="alert" hidden>
+  <span></span>
+  <button onclick="downloadRecord()">今の記録を保存</button>
+  <button data-original hidden onclick="downloadRecord(true)">元の記録を保存</button>
+  <button onclick="location.reload()">再読み込み</button>
+</aside>
 <main tabindex="-1"></main>
 <noscript>学習にはJavaScriptを有効にしてください。</noscript>
 <template><svg class="art" aria-hidden="true" viewBox="0 0 500 330" xmlns="http://www.w3.org/2000/svg">
@@ -40,7 +46,11 @@
 </g><g fill="#ffdf81"><circle cx="76" cy="303" r="6"/><circle cx="452" cy="312" r="7"/><path d="M155 143l5 13 12 5-12 4-5 15-5-15-12-4 12-5Z"/></g></svg></template>
 <script id="lessons" type="application/json">{{BANK}}</script>
 <script>
+{{CORE}}
+</script>
+<script>
 {{APP}}
+initialize();
 </script>
 </body>
 </html>

@@ -11,14 +11,23 @@ const icon = (n) =>
     'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
     'M4 12h16m-6-6 6 6-6 6',
     'M9 5l7 7-7 7',
+    'M14 5a6 6 0 0 0-7.5 7.5L2 17l5 5 4.5-4.5A6 6 0 0 0 19 10l-4 4-4-4 4-4Z',
+    'M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6',
+    'M5 3h14v18l-7-5-7 5Z',
+    'M19 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M17 16l5 6',
   ][n] +
   '"/></svg>';
 const logo = `<button class="logo" onclick="home()"><svg viewBox="0 0 40 42" fill="#286849"><path d="M2 15Q13 15 19 21V39Q12 33 2 33ZM38 15Q27 15 21 21V39Q28 33 38 33Z"/><path fill="#85a747" d="M20 18Q7 17 8 5Q19 5 20 18Q20 2 34 2Q34 15 20 18Z"/></svg>知財びより</button>`;
 
-const { subjects, items, articles, retrieved } = JSON.parse(
+const { subjects, items, articles, readings, retrieved } = JSON.parse(
   document.querySelector('#lessons').textContent,
 );
 const byId = new Map(items.map((q) => [q.id, q]));
+// Interleave fields without renumbering a single saved question.
+const groups = subjects.map((_, i) => items.filter((q) => q.subject === i));
+const studyOrder = Array.from({ length: Math.max(...groups.map((g) => g.length)) }, (_, i) =>
+  groups.map((group) => group[i]).filter(Boolean),
+).flat();
 const main = document.querySelector('main');
 const nav = document.querySelector('nav');
 const colors = [
@@ -26,90 +35,39 @@ const colors = [
   '#e4eeff;color:#486fa8',
   '#fce6dc;color:#b46342',
   '#eee7fa;color:#8161ac',
+  '#d8f1eb;color:#227466',
+  '#f9e3eb;color:#a14e6a',
 ];
-const intervals = [0, 1, 3, 7, 14];
-const DAY = 86400000;
+const { DAY, needsReview } = LearningCore;
 const size = 3;
 let warning = '';
 function esc(text) {
   return String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
-// Keep the original numeric question IDs and 1-based answer positions for old sessions.
-function validRun(r) {
-  return (
-    r &&
-    Array.isArray(r.ids) &&
-    r.ids.length === size &&
-    new Set(r.ids).size === size &&
-    r.ids.every((id) => byId.has(id)) &&
-    Number.isInteger(r.pos) &&
-    r.pos >= 0 &&
-    r.pos < size &&
-    Number.isInteger(r.cat) &&
-    r.cat >= -1 &&
-    r.cat < subjects.length &&
-    Array.isArray(r.orders) &&
-    r.orders.length === size &&
-    r.orders.every(
-      (order) =>
-        Array.isArray(order) && order.length === 3 && [1, 2, 3].every((v) => order.includes(v)),
-    ) &&
-    Array.isArray(r.answers) &&
-    [r.pos, r.pos + 1].includes(r.answers.length) &&
-    r.answers.every((a) => [1, 2, 3, 4].includes(a))
-  );
-}
-function readState() {
-  const initial = { h: {}, run: null, counts: [0, 0, 0, 0], showLaw: false, days: {} };
-  try {
-    const data = JSON.parse(localStorage.getItem('chizai') || 'null');
-    if (!data) return initial;
-    if (data.days && typeof data.days === 'object') initial.days = data.days;
-    if (data.h && typeof data.h === 'object' && !Array.isArray(data.h)) initial.h = data.h;
-    if (validRun(data.run)) initial.run = data.run;
-    if (
-      Array.isArray(data.counts) &&
-      data.counts.length === 4 &&
-      data.counts.every(Number.isInteger)
-    )
-      initial.counts = data.counts;
-    initial.showLaw = data.showLaw === true;
-  } catch {
-    warning = '記録を読み込めませんでした。ブラウザの保存設定をご確認ください。';
-  }
-  return initial;
-}
+let lastSaved = null,
+  locked = false;
 const s = readState();
-function save() {
-  try {
-    localStorage.setItem('chizai', JSON.stringify(s));
-  } catch {
-    warning = '記録を保存できません。画面を閉じると今回の記録が消えます。';
-  }
-}
 function frame(html, log = false) {
   nav.innerHTML =
     logo +
-    ['学習', '学習記録']
+    [
+      ['学習', 4, 0],
+      ['復習ノート', 11, 2],
+      ['学習記録', 5, 1],
+    ]
       .map(
-        (name, i) =>
-          `<button ${i === Number(log) ? 'class="active" aria-current="page"' : ''} onclick="home(${i})">${icon(4 + i)}${name}</button>`,
+        ([name, glyph, i]) =>
+          `<button ${i === Number(log) ? 'class="active" aria-current="page"' : ''} onclick="${i === 2 ? 'notebook()' : 'home(' + i + ')'}">${icon(glyph)}${name}</button>`,
       )
       .join('');
-  main.innerHTML = html + `<footer>${warning || '学習記録はこのブラウザに保存されます'}</footer>`;
+  main.innerHTML =
+    html +
+    `<footer>${warning ? '保存状況は画面上部でご確認ください' : '学習記録はこのブラウザに保存されます'}</footer>`;
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
-function total(rows, field) {
-  return rows.reduce((n, h) => n + h[field], 0);
-}
-function answeredRows(pool) {
-  return pool.map((q) => s.h[q.id]).filter(Boolean);
-}
-function needsReview(h, now) {
-  return !!h && (!h.streak || h.due <= now);
-}
 function subjectName(r) {
+  if (r.mode === 'notes') return '復習ノート';
   return (
     subjects[r.cat]?.name ||
     (r.mode === 'new' ? '未挑戦' : r.mode === 'review' ? '復習' : 'おまかせ')
@@ -118,17 +76,15 @@ function subjectName(r) {
 function cards(log) {
   return subjects
     .map(({ name }, i) => {
-      const group = items.filter((q) => q.subject === i);
-      const rows = answeredRows(group);
-      const count = total(rows, 'n');
-      const good = total(rows, 'ok');
-      const progress = (rows.length / group.length) * 100;
+      const group = groups[i];
+      const { seen, attempts: count, correct: good } = LearningCore.stats(group, s.h);
+      const progress = (seen / group.length) * 100;
       const details = log
         ? count
           ? `${good} / ${count} 問正解`
           : '未学習'
-        : `${rows.length} / ${group.length} 問に挑戦`;
-      return `<button class="card" onclick="start(${i})"><i style="background:${colors[i]}">${icon(i)}</i><span class="info">${name}<small>${details}</small>
+        : `${seen} / ${group.length} 問に挑戦`;
+      return `<button class="card" onclick="start(${i})"><i style="background:${colors[i]}">${icon([0, 1, 2, 3, 9, 10][i])}</i><span class="info">${name}<small>${details}</small>
    ${log ? `<small>${count ? '正答率 ' + Math.round((good / count) * 100) + '%' : '正答率 —'}</small>` : `<span class="track"><span style="width:${progress}%"></span></span>`}
    </span>${icon(8)}</button>`;
     })
@@ -137,6 +93,7 @@ function cards(log) {
 function overview() {
   const r = s.run;
   const today = s.days[dayKey()]?.n || 0;
+  const { due: pending } = LearningCore.stats(items, s.h);
   const intro = r
     ? `${subjectName(r)} ・ ${r.pos + 1} 問目`
     : today
@@ -145,16 +102,12 @@ function overview() {
   return `<section class="hero">${mascot()}
   <div class="tag">${icon(6)} 約 2 分</div><h1>${r ? '続きから' : '今日の3問'}</h1>
   <p>${intro}</p>
-  <button class="primary" onclick="${r ? 'quiz()' : 'start(-1)'}">${r ? '再開する' : '3問はじめる'}${icon(7)}</button></section>`;
+  <button class="primary" onclick="${r ? 'quiz()' : 'start(-1)'}">${r ? '再開する' : '3問はじめる'}${icon(7)}</button></section>
+  ${pending ? `<button class="quick" onclick="notebook('due')">${icon(11)}要復習の${pending}問を見直す ${icon(8)}</button>` : ''}`;
 }
 function record() {
-  const all = answeredRows(items),
-    now = Date.now();
-  const pending = all.filter((h) => needsReview(h, now)).length;
-  const unseen = items.length - all.length;
-  const wrong = items.filter((q) => s.h[q.id]?.streak === 0);
-  const correct = total(all, 'ok'),
-    attempts = total(all, 'n');
+  const { seen, correct, attempts, due: pending } = LearningCore.stats(items, s.h);
+  const unseen = items.length - seen;
   const options = [];
   if (pending) {
     const note =
@@ -169,87 +122,42 @@ function record() {
     );
   return `<article class="record">
   <h1>これまでの学習</h1>
-  <div class="row"><strong>${all.length} / ${items.length} 問に挑戦</strong><small>復習対象 ${pending}問</small></div>
-  <progress aria-label="挑戦した問題数" max="${items.length}" value="${all.length}"></progress>
+  <div class="row"><strong>${seen} / ${items.length} 問に挑戦</strong><small>復習対象 ${pending}問</small></div>
+  <progress aria-label="挑戦した問題数" max="${items.length}" value="${seen}"></progress>
   <div class="totals"><span>累計回答<b>${attempts}問</b></span><span>正解<b>${correct}問</b></span><span>正答率<b>${attempts ? Math.round((correct / attempts) * 100) + '%' : '—'}</b></span></div>
   ${options.join('')}
-  ${
-    wrong.length
-      ? `<details class="weak"><summary>もう一度確認する論点（${wrong.length}問）</summary>
-   <ul>${wrong.map((q) => `<li>${subjects[q.subject].name}　${esc(q.topic)}${s.h[q.id].last === 'unsure' ? '（自信なし）' : s.h[q.id].last === 'unknown' ? '（わからない）' : ''}</li>`).join('')}</ul></details>`
-      : ''
-  }
+  <button class="route" onclick="notebook()"><span>復習ノートを開く<small>要復習 ${pending}問 ・ しおり ${s.bookmarks.length}問</small></span>${icon(8)}</button>
   <small class="explain">誤答・自信なし・わからないは次回から復習の対象です。連続正解すると、次の復習の目安を1日後、3日後、7日後、14日後に延ばします。</small></article>`;
 }
 function home(log = 0) {
   monthOffset = 0;
   frame(
-    `${log ? record() + learningPanel() : overview()}<div class="row section"><h2>${log ? '分野別の成績' : '分野を選んで学ぶ'}</h2><small>全${items.length}問 ・ 1回3問</small></div><div class="grid">${cards(log)}</div>${installGuide()}`,
+    `${log ? record() + learningPanel() : overview()}<div class="row section"><h2>${log ? '分野別の成績' : '分野を選んで学ぶ'}</h2><small>全${items.length}問 ・ 1回3問</small></div><div class="grid">${cards(log)}</div>${log ? backupPanel() : glossaryLink()}${installGuide()}`,
     !!log,
   );
 }
-function orderChoices() {
-  const order = [1, 2, 3];
-  for (let i = order.length - 1; i > 0; i--) {
-    const k = Math.floor(Math.random() * (i + 1));
-    [order[i], order[k]] = [order[k], order[i]];
-  }
-  return order;
-}
 function selectQuestions(cat, mode, now) {
-  const pool = items.filter((q) => cat < 0 || q.subject === cat).map((q) => q.id);
-  const fresh = pool.filter((id) => !s.h[id]);
-  const seen = pool.filter((id) => s.h[id]);
-  const queue = seen.filter((id) => needsReview(s.h[id], now));
-  // Review mistakes before scheduled items, oldest attempts first.
-  queue.sort(
-    (a, b) => Number(!!s.h[a].streak) - Number(!!s.h[b].streak) || s.h[a].due - s.h[b].due,
-  );
-  const later = seen
-    .filter((id) => !needsReview(s.h[id], now))
-    .sort((a, b) => s.h[a].due - s.h[b].due);
-  if (mode === 'new') return fresh.slice(0, size);
-  // Leave room for one unseen question even when many mistakes are pending.
-  const limit = mode === 'review' || !fresh.length ? size : size - 1;
-  return [...queue.slice(0, limit), ...fresh, ...queue.slice(limit), ...later].slice(0, size);
+  const pool = cat < 0 ? studyOrder : groups[cat];
+  return LearningCore.select(pool, s.h, size, now, mode);
 }
 function start(cat, mode = 'mix') {
   if (s.run && s.run.cat === cat && (s.run.mode || 'mix') === mode) return quiz();
+  beginSet(selectQuestions(cat, mode, Date.now()), cat, mode);
+}
+function beginSet(ids, cat, mode) {
   if (s.run && !confirm('今のセットを終了して切り替えますか？ 回答済みの記録は残ります。')) return;
-  const ids = selectQuestions(cat, mode, Date.now());
   if (ids.length < size) return home(1);
-  s.run = { cat, mode, pos: 0, ids, answers: [], orders: ids.map(orderChoices) };
+  s.run = { cat, mode, ...LearningCore.createRun(ids) };
   save();
   quiz();
 }
 function answer(k) {
-  const r = s.run;
-  if (!r || r.answers.length !== r.pos || ![1, 2, 3, 4].includes(k)) return;
-  const id = r.ids[r.pos];
-  const h = (s.h[id] ??= { n: 0, ok: 0, streak: 0 });
-  const unsure = k !== 4 && !!r.unsure;
-  const confident = k === 1 && !unsure;
-  if (h.n && !h.streak && confident) (r.recovered ??= []).push(id);
-  r.startStage ??= grown().idx;
-  (r.flags ??= {})[r.pos] = unsure;
-  r.unsure = false;
-  r.answers.push(k);
-  h.t = Date.now();
-  stamp(new Date(h.t), k, unsure);
-  h.n++;
-  if (k === 1) h.ok++;
-  h.last = k === 4 ? 'unknown' : unsure ? 'unsure' : k === 1 ? 'correct' : 'wrong';
-  if (confident) {
-    h.streak++;
-    h.since ??= h.t;
-    if (!h.learned && h.t - h.since >= DAY) (r.gains ??= []).push(id);
-    h.learned = h.t - h.since >= DAY;
-  } else {
-    h.streak = 0;
-    h.learned = false;
-    delete h.since;
-  }
-  h.due = h.t + DAY * intervals[Math.min(intervals.length - 1, h.streak)];
+  const update = LearningCore.grade(s.run, s.h, k, s.run?.unsure);
+  if (!update) return;
+  update.run.startStage ??= grown().idx;
+  s.run = update.run;
+  s.h[update.id] = update.entry;
+  stamp(new Date(update.entry.t), k, update.entry.last === 'unsure');
   save();
   quiz();
 }
@@ -287,6 +195,7 @@ function revealLaw(panel) {
 main.addEventListener(
   'toggle',
   (event) => {
+    if (event.target.matches('.notebook-item[open]')) fillNote(event.target);
     if (event.target.matches('.review-item[open]'))
       revealLaw(event.target.querySelector('blockquote'));
   },
@@ -298,8 +207,7 @@ function terms(q) {
 }
 function source(q) {
   const subject = subjects[q.subject];
-  const [num, ...branches] = q.article.split('_');
-  const label = `${subject.name} 第${num}条${branches.map((branch) => 'の' + branch).join('')}`;
+  const label = articleLabel(q);
   const original = articles[q.subject][q.article];
   return `<div class="source"><a target="_blank" rel="noopener" href="https://laws.e-gov.go.jp/law/${subject.law}#Mp-At_${q.article}">${label}（e-Gov）↗</a>
   <blockquote tabindex="0" ${s.showLaw ? '' : 'hidden'}>${highlight(original, q.lawFocus)}<small>出典：e-Gov法令検索（${retrieved} 取得）</small></blockquote></div>`;
@@ -321,10 +229,10 @@ function quiz() {
     })
     .join('');
   const note = k
-    ? `<div class="note"><strong>${k === 1 ? (r.flags?.[i] ? '正解！ 念のため復習に入れました。' : '正解です！') : (k === 4 ? '一緒に確認しましょう。正解は「' : '惜しい！ 正解は「') + esc(q.answer) + '」'}</strong><br>${esc(q.explanation)}${terms(q)}${lawSwitch()}${source(q)}</div>
+    ? `<div class="note"><strong>${k === 1 ? (r.flags?.[i] ? '正解！ 念のため復習に入れました。' : '正解です！') : (k === 4 ? '一緒に確認しましょう。正解は「' : '惜しい！ 正解は「') + esc(q.answer) + '」'}</strong><br>${esc(q.explanation)}${feedback(q, k)}${terms(q)}${lawSwitch()}${source(q)}${memoField(q.id)}</div>
  <button class="primary" onclick="next()">${i === size - 1 ? '結果を見る' : '次の問題へ'}</button>`
     : '';
-  frame(`<article><div class="row"><strong>${subjects[q.subject].name}　${i + 1} / ${size}</strong><button onclick="home()">中断する</button></div>
+  frame(`<article class="session"><div class="row quiz-top"><strong>${subjects[q.subject].name}　${i + 1} / ${size}</strong>${bookmarkButton(q.id)}<button onclick="home()">中断する</button></div>
  <progress aria-label="セット内の回答数" max="${size}" value="${i + Number(!!k)}"></progress>
  <h2 class="prompt">${highlight(q.prompt, q.promptFocus)}</h2>${buttons}${k ? '' : confidence(r)}${note}</article>`);
   if (k) {
@@ -342,18 +250,18 @@ function quiz() {
 
 function reviewRow(id, k, unsure) {
   const q = byId.get(id);
-  const previous = k === 1 ? '' : `あなたの回答 ・ ${esc(choices(q)[k])}<br>`;
   return `<details class="review-item"><summary><span class="${k === 1 ? '' : 'review'}">${k === 4 ? 'わからない' : k === 1 ? (unsure ? '○ 要復習' : '○ 正解') : '復習'}</span>${esc(q.topic)}</summary>
- ${highlight(q.prompt, q.promptFocus)}<p>${previous}<b>正解 ・ ${esc(q.answer)}</b><br>${esc(q.explanation)}</p>${terms(q)}${source(q)}</details>`;
+ ${highlight(q.prompt, q.promptFocus)}${answerSummary(q, k)}</details>`;
 }
 function next() {
-  const r = s.run;
-  if (!r || r.answers.length !== r.pos + 1) return;
-  if (++r.pos < size) {
+  const r = LearningCore.advance(s.run);
+  if (!r) return;
+  if (r.pos < size) {
+    s.run = r;
     save();
     return quiz();
   }
-  const n = r.answers.filter((k) => k === 1).length;
+  const n = LearningCore.score(r);
   const firstMiss = r.ids.find((j, i) => r.answers[i] !== 1);
   const win = r.recovered?.find((id) => r.ids.includes(id));
   const titles = [
@@ -386,6 +294,7 @@ function next() {
   const more = r.mode === 'new' && items.filter((q) => !s.h[q.id]).length >= size ? 'new' : 'mix';
   frame(`<article class="result"><div class="praise">${mascot(true)}<strong>3問中 ${n}問正解</strong><h1>${title}</h1><p>${message}</p><small class="stage">${changed ? growth.label + 'に成長しました！' : growth.label + '　累計 ' + growth.n + '問'}</small></div>
  <h2 style="margin-top:16px;font-size:17px">今回の振り返り</h2>${lawSwitch()}${rows}
+ ${r.answers.some((k, i) => k !== 1 || r.flags?.[i]) ? `<button class="result-note" onclick="notebook('due')">${icon(11)}復習ノートを見る ${icon(8)}</button>` : r.mode === 'notes' ? '<button class="result-note" onclick="notebook()">復習ノートに戻る</button>' : ''}
  <button class="primary" onclick="home()">ここで終わる</button>
  <button style="margin:auto" onclick="start(${r.cat},'${more}')">${r.cat >= 0 ? subjects[r.cat].name + 'を' : more === 'new' ? '未挑戦から' : ''}もう3問解く ${icon(7)}</button></article>`);
 }
@@ -450,7 +359,7 @@ const stages = [
   [72, '星の博士'],
 ];
 function grown() {
-  const n = total(answeredRows(items), 'n');
+  const { attempts: n } = LearningCore.stats(items, s.h);
   const idx = stages.filter(([min]) => min <= n).length - 1;
   const next = stages[idx + 1];
   return { idx, n, label: stages[idx][1] + 'のフクロウ', remaining: next ? next[0] - n : 0 };
@@ -493,9 +402,8 @@ function mastery() {
  <p><span class="legend">定着</span> 24時間以上あけて再び正解<br><span class="legend pending">確認中</span> 正解後、次の確認待ち</p>
  ${subjects
    .map(({ name }, i) => {
-     const group = items.filter((q) => q.subject === i);
-     const learned = group.filter((q) => s.h[q.id]?.learned).length;
-     const checking = group.filter((q) => s.h[q.id]?.since != null && !s.h[q.id].learned).length;
+     const group = groups[i];
+     const { learned, checking } = LearningCore.stats(group, s.h);
      const pct = Math.round((100 * learned) / group.length);
      return `<div class="row"><b>${name}</b><small>定着 ${learned} / ${group.length}問　<b>${pct}%</b></small></div>
      <div class="meter" role="meter" aria-label="${name}の定着度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
@@ -514,7 +422,9 @@ function confidence(r) {
 
 let promptInstall = null;
 let offlineStatus = '初回はオンラインで開いてください。';
-const standalone = window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)');
+const standalone = window.matchMedia(
+  '(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)',
+);
 let justInstalled = false;
 function appMode() {
   return justInstalled || standalone.matches || navigator.standalone === true;
@@ -556,19 +466,21 @@ async function installApp() {
   document.querySelector('#installButton').hidden = true;
   await event.prompt();
 }
-home();
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  offlineMessage('オフライン用の教材を確認しています。');
-  navigator.serviceWorker
-    .register('./sw.js')
-    .then(async (reg) => {
-      await navigator.serviceWorker.ready;
-      const cache = await caches.open('chizai-biyori-v1');
-      if (await cache.match(new URL('./', location.href)))
-        offlineMessage('オフライン学習の準備ができました。');
-      else offlineMessage('オンラインで再読み込みして教材を保存してください。');
-    })
-    .catch(() =>
-      offlineMessage('オフライン保存を確認できません。通信とブラウザの設定をご確認ください。'),
-    );
+function initialize() {
+  home();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    offlineMessage('オフライン用の教材を確認しています。');
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then(async (reg) => {
+        await navigator.serviceWorker.ready;
+        const cache = await caches.open('chizai-biyori-v1');
+        if (await cache.match(new URL('./', location.href)))
+          offlineMessage('オフライン学習の準備ができました。');
+        else offlineMessage('オンラインで再読み込みして教材を保存してください。');
+      })
+      .catch(() =>
+        offlineMessage('オフライン保存を確認できません。通信とブラウザの設定をご確認ください。'),
+      );
+  }
 }

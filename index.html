@@ -24,6 +24,13 @@ details p{margin:6px 0 14px}
 .source{margin:10px 0;font-size:14px}
 .source blockquote{white-space:pre-line;line-height:1.95;max-height:32vh;overflow:auto;padding:12px;margin:8px 0;background:white;border-left:3px solid #82a989}
 h2.prompt{font-weight:400}.focus{font-weight:800;color:#154d35;background:linear-gradient(transparent 68%,#ffebad 68%)}
+
+.terms{margin:12px 0 6px;border:1px solid #d8e6d7;border-radius:12px;background:#fff}
+.terms summary{padding:11px 13px;color:#216047}
+.terms dl{margin:0;padding:0 14px 14px}
+.terms dt{font-weight:bold;color:#21583f}
+.terms dd{margin:3px 0 0}
+.terms dd+dt{border-top:1px solid #e4ebdf;padding-top:9px;margin-top:9px}
 </style>
 <header><nav></nav></header><main></main>
 <template><svg class="art" viewBox="0 0 500 330" xmlns="http://www.w3.org/2000/svg">
@@ -132,6 +139,25 @@ function toggleLaw(on){
 function lawSwitch(){
  return `<label class="switch"><input type="checkbox" role="switch" onchange="toggleLaw(this.checked)" ${s.showLaw?'checked':''}>条文の原文を表示</label>`
 }
+
+const glossary=[
+ [['新規性','出願前に、同じ発明が国内外で公に知られたり、公開されたりしていないこと。'],['新規性喪失の例外','一定の条件を満たせば、自分の学会発表などによる公開を、新規性などの判断から除ける制度です。']],
+ [['著作者人格権','作者の名前をどう表示するか、作品を勝手に変えられないかなど、作者の人格に関わる利益を守る権利です。'],['著作財産権','作品のコピーやネット配信などを許可したり、禁止したりできる権利です。他人に譲ることもできます。']],
+ [['標章（ひょうしょう）','文字や図形、音などのしるしです。商品のロゴもその一例です。'],['出所表示','商品やサービスを、どの事業者が提供しているかを示すことです。'],['指定商品','商標を登録するときに、保護を受ける対象として指定する商品です。']],
+ [['意匠（いしょう）','物の形や模様、色彩など、目で見て美しさを感じるデザインです。建築物や一定の画像も含みます。'],['部分意匠','製品の一部に注目して保護を求めるデザインです。例えば、カップの取っ手の形です。']],
+ [['先願主義','同じ発明に複数の出願があるとき、原則として先に出願した人を優先する考え方です。'],['係属（けいぞく）','ここでは、出願の手続が特許庁でまだ続いている状態です。'],['優先権','先の出願に基づき、後の出願でも共通の内容について、新規性などを先の出願日を基準に判断してもらえる権利です。']],
+ [['引用','自分の批評や研究などのために、他人の作品の一部などを自分の文章などに取り込むことです。'],['出所の明示','どの作品から引用したか分かるように、書名や著者名などを示すことです。']],
+ [['設定登録','特許庁の登録原簿に記録され、商標権が発生することです。'],['更新登録','手続をして、商標権の有効期間をさらに延ばすことです。']],
+ [['出願日','意匠の登録を特許庁に申請した日です。'],['存続期間','権利が有効な期間です。意匠権が発生する日と、満了日を計算する基準日は異なります。']],
+ [['技術的範囲','その特許で保護される技術の範囲です。'],['請求項','保護を求める発明を一つずつ記した項目です。これを並べた書類が「特許請求の範囲」です。'],['明細書','発明の仕組みや実施例などを詳しく説明する書類です。']],
+ [['翻案権（ほんあんけん）','小説を映画にするなど、元の作品の表現の特徴を残しつつ、新たな創作を加えることに関する権利です。'],['留保','ここでは、権利が譲渡した側に残ることです。'],['推定','反対の証拠などで覆されるまでは、法律上そのように扱うことです。']],
+ [['不使用取消審判','一定期間使われていない登録商標について、特許庁に登録の取消しを求める手続です。'],['使用権者','商標権者から、一定の範囲で登録商標を使う権利を与えられた人や会社です。']],
+ [['秘密意匠','登録後も一定期間、デザインの内容を公報で公開しないよう請求できる制度です。'],['登録料','意匠権を取得したり維持したりするために特許庁に納める料金です。']]
+]
+function terms(j){
+ const entries=glossary[j]
+ return `<details class="terms"><summary>用語の解説（${entries.length}語）</summary><dl>${entries.map(([term,meaning])=>`<dt>${term}</dt><dd>${meaning}</dd>`).join('')}</dl></details>`
+}
 function source(j){
  const num=questions[j][5]
  return `<div class="source"><a target="_blank" rel="noopener" href="https://laws.e-gov.go.jp/law/${laws[j%4]}#Mp-At_${num}">${names[j%4]} 第${num}条（e-Gov）↗</a><blockquote tabindex="0" ${s.showLaw?'':'hidden'}>${emphasize(j,true)}</blockquote></div>`
@@ -161,12 +187,12 @@ function next(){
  owl.setAttribute('aria-hidden','true')
  const rows=r.ids.map((j,i)=>{
  const k=r.answers[i],q=questions[j]
- return `<details><summary><span class="${k===1?'':'review'}">${k===1?'○ 正解':'復習'}</span>${topics[j]}</summary>${emphasize(j)}<p>${k===1?'':'あなたの回答 ・ '+q[k]+'<br>'}<b>正解 ・ ${q[1]}</b><br>${q[4]}</p>${source(j)}</details>`
+ return `<details><summary><span class="${k===1?'':'review'}">${k===1?'○ 正解':'復習'}</span>${topics[j]}</summary>${emphasize(j)}<p>${k===1?'':'あなたの回答 ・ '+q[k]+'<br>'}<b>正解 ・ ${q[1]}</b><br>${q[4]}</p>${terms(j)}${source(j)}</details>`
  }).join('')
  frame(`<article class="result"><div class="praise">${owl.outerHTML}<strong>3問中 ${n}問正解</strong><h1>${title}</h1><p>${message}</p></div><h2 style="margin-top:16px;font-size:17px">今回の振り返り</h2>${lawSwitch()}${rows}<button class="primary" onclick="home()">ここで終わる</button><button style="margin:auto" onclick="start(-1)">もう3問解く ${icon(7)}</button></article>`)
 }
 function quiz(){
 let r=s.run,i=r.pos,j=r.ids[i],q=questions[j],k=r.answers[i]
-frame('<article><div class="row"><strong>'+names[j%4]+'　'+(i+1)+' / 3</strong><button onclick="home()">中断する</button></div><progress max="3" value="'+(i+!!k)+'"></progress><h2 class="prompt">'+emphasize(j)+'</h2>'+r.orders[i].map((v,m)=>'<button class="choice '+(k?v===1?'good':v===k?'bad':'':'')+'" '+(k?'disabled':'onclick="answer('+v+')"')+'><b>'+'ABC'[m]+'</b>'+q[v]+'</button>').join('')+(k?'<div class="note"><strong>'+(k===1?'正解です！':'惜しい！ 正解は「'+q[1]+'」')+'</strong><br>'+q[4]+'' +lawSwitch()+source(j)+'</div><button class="primary" onclick="next()">'+(i===2?'結果を見る':'次の問題へ')+'</button>':'')+'</article>')}
+frame('<article><div class="row"><strong>'+names[j%4]+'　'+(i+1)+' / 3</strong><button onclick="home()">中断する</button></div><progress max="3" value="'+(i+!!k)+'"></progress><h2 class="prompt">'+emphasize(j)+'</h2>'+r.orders[i].map((v,m)=>'<button class="choice '+(k?v===1?'good':v===k?'bad':'':'')+'" '+(k?'disabled':'onclick="answer('+v+')"')+'><b>'+'ABC'[m]+'</b>'+q[v]+'</button>').join('')+(k?'<div class="note"><strong>'+(k===1?'正解です！':'惜しい！ 正解は「'+q[1]+'」')+'</strong><br>'+q[4]+terms(j)+lawSwitch()+source(j)+'</div><button class="primary" onclick="next()">'+(i===2?'結果を見る':'次の問題へ')+'</button>':'')+'</article>')}
 home()
 </script></html>

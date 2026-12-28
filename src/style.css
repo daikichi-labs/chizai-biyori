@@ -589,6 +589,222 @@ a:focus-visible {
   }
 }
 
-article .primary {scroll-margin-bottom:16px}
-.source blockquote {position:relative}
-.notice {font-size:12px;color:#66766e}
+article .primary {
+  scroll-margin-bottom: 16px;
+}
+.source blockquote {
+  position: relative;
+}
+.notice {
+  font-size: 12px;
+  color: #66766e;
+}
+.growth {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: #e7f0df;
+  border-radius: 20px;
+  padding: 16px 10px;
+}
+.growth svg {
+  width: 94px;
+  height: 100px;
+}
+.growth h2 {
+  font-size: 19px;
+}
+.stage {
+  background: #fff9db;
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 16px;
+  color: #705125;
+  margin: 6px 0;
+}
+.mastery,
+.calendar,
+.install {
+  max-width: none;
+}
+.mastery p,
+.calendar small,
+.install p {
+  font-size: 14px;
+  margin: 10px 0;
+}
+.mastery progress {
+  display: block;
+  margin: 6px 0 17px;
+  height: 13px;
+}
+.mastery details {
+  border: none;
+}
+.calendar {
+  text-align: center;
+}
+.calendar h2 {
+  text-align: left;
+}
+#month {
+  max-width: 480px;
+  margin: auto;
+}
+#month button {
+  font-size: 26px;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+}
+#month button:disabled {
+  opacity: 0.25;
+}
+.dates {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 4px 0;
+}
+.dates span,
+#month .dates button {
+  display: grid;
+  place-items: center;
+  width: min(9vw, 39px);
+  height: min(9vw, 39px);
+  font-size: 14px;
+}
+#month .dates button {
+  background: #d7e9c6;
+  color: #285333;
+  border-radius: 50% 8% 50% 50%;
+}
+#month .dates button[aria-pressed='true'] {
+  color: white;
+  background: #265d40;
+}
+.dates [aria-current='date'] {
+  outline: 2px solid #9c6b20;
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+.monthly {
+  font-weight: bold;
+  margin-top: 14px;
+}
+#dayInfo {
+  display: block;
+}
+.confidence {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.confidence label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  gap: 6px;
+  min-height: 46px;
+}
+.confidence input {
+  width: 20px;
+  height: 20px;
+  accent-color: #246449;
+}
+.confidence button {
+  background: #eef3ea;
+  padding: 11px 16px;
+}
+.hint {
+  display: block;
+  margin-top: 5px;
+}
+.install {
+  margin: 26px auto 0;
+  padding: 0 5px;
+  border-top: 1px solid #dedfd4;
+}
+.install summary {
+  color: #35654d;
+}
+.install button {
+  background: #e0ecda;
+  margin: 10px 0;
+}
+.install p {
+  line-height: 1.8;
+}
+@media (min-width: 850px) {
+  .mastery,
+  .calendar {
+    display: inline-block;
+    vertical-align: top;
+    width: 49%;
+    padding: 24px;
+  }
+  .calendar {
+    margin-left: 2%;
+  }
+}
+@media (max-width: 380px) {
+  .growth {
+    gap: 8px;
+  }
+  .growth svg {
+    width: 70px;
+    height: 80px;
+  }
+  .growth h2 {
+    font-size: 16px;
+  }
+  .confidence button {
+    padding: 10px;
+  }
+  .calendar {
+    padding: 12px;
+  }
+}
+[hidden] {
+  display: none !important;
+}
+.mastery .meter {
+  display: flex;
+  overflow: hidden;
+  background: #edf0ea;
+  height: 8px;
+  margin: 6px 0 2px;
+  border-radius: 6px;
+}
+.meter span:first-child,
+.legend:before {
+  background: #327853;
+}
+.meter span + span,
+.pending:before {
+  background: #e9b954;
+}
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  color: #294039;
+}
+.legend:before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.mastery .checking {
+  display: block;
+  margin-bottom: 12px;
+}
+.mastery p {
+  font-size: 13px;
+  line-height: 2;
+}

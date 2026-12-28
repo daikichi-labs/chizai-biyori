@@ -6,6 +6,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#236449">
   <meta name="description" content="特許法・著作権法・商標法・意匠法の三択問題を、スキマ時間に3問ずつ。用語と根拠条文を確認して、苦手な論点を復習できます。">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./owl-180.png">
+  <link rel="icon" href="./owl-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>知財びより</title>
   <style>* {
   box-sizing: border-box;
@@ -598,9 +602,225 @@ a:focus-visible {
   }
 }
 
-article .primary {scroll-margin-bottom:16px}
-.source blockquote {position:relative}
-.notice {font-size:12px;color:#66766e}
+article .primary {
+  scroll-margin-bottom: 16px;
+}
+.source blockquote {
+  position: relative;
+}
+.notice {
+  font-size: 12px;
+  color: #66766e;
+}
+.growth {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: #e7f0df;
+  border-radius: 20px;
+  padding: 16px 10px;
+}
+.growth svg {
+  width: 94px;
+  height: 100px;
+}
+.growth h2 {
+  font-size: 19px;
+}
+.stage {
+  background: #fff9db;
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 16px;
+  color: #705125;
+  margin: 6px 0;
+}
+.mastery,
+.calendar,
+.install {
+  max-width: none;
+}
+.mastery p,
+.calendar small,
+.install p {
+  font-size: 14px;
+  margin: 10px 0;
+}
+.mastery progress {
+  display: block;
+  margin: 6px 0 17px;
+  height: 13px;
+}
+.mastery details {
+  border: none;
+}
+.calendar {
+  text-align: center;
+}
+.calendar h2 {
+  text-align: left;
+}
+#month {
+  max-width: 480px;
+  margin: auto;
+}
+#month button {
+  font-size: 26px;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+}
+#month button:disabled {
+  opacity: 0.25;
+}
+.dates {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 4px 0;
+}
+.dates span,
+#month .dates button {
+  display: grid;
+  place-items: center;
+  width: min(9vw, 39px);
+  height: min(9vw, 39px);
+  font-size: 14px;
+}
+#month .dates button {
+  background: #d7e9c6;
+  color: #285333;
+  border-radius: 50% 8% 50% 50%;
+}
+#month .dates button[aria-pressed='true'] {
+  color: white;
+  background: #265d40;
+}
+.dates [aria-current='date'] {
+  outline: 2px solid #9c6b20;
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+.monthly {
+  font-weight: bold;
+  margin-top: 14px;
+}
+#dayInfo {
+  display: block;
+}
+.confidence {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.confidence label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  gap: 6px;
+  min-height: 46px;
+}
+.confidence input {
+  width: 20px;
+  height: 20px;
+  accent-color: #246449;
+}
+.confidence button {
+  background: #eef3ea;
+  padding: 11px 16px;
+}
+.hint {
+  display: block;
+  margin-top: 5px;
+}
+.install {
+  margin: 26px auto 0;
+  padding: 0 5px;
+  border-top: 1px solid #dedfd4;
+}
+.install summary {
+  color: #35654d;
+}
+.install button {
+  background: #e0ecda;
+  margin: 10px 0;
+}
+.install p {
+  line-height: 1.8;
+}
+@media (min-width: 850px) {
+  .mastery,
+  .calendar {
+    display: inline-block;
+    vertical-align: top;
+    width: 49%;
+    padding: 24px;
+  }
+  .calendar {
+    margin-left: 2%;
+  }
+}
+@media (max-width: 380px) {
+  .growth {
+    gap: 8px;
+  }
+  .growth svg {
+    width: 70px;
+    height: 80px;
+  }
+  .growth h2 {
+    font-size: 16px;
+  }
+  .confidence button {
+    padding: 10px;
+  }
+  .calendar {
+    padding: 12px;
+  }
+}
+[hidden] {
+  display: none !important;
+}
+.mastery .meter {
+  display: flex;
+  overflow: hidden;
+  background: #edf0ea;
+  height: 8px;
+  margin: 6px 0 2px;
+  border-radius: 6px;
+}
+.meter span:first-child,
+.legend:before {
+  background: #327853;
+}
+.meter span + span,
+.pending:before {
+  background: #e9b954;
+}
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  color: #294039;
+}
+.legend:before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.mastery .checking {
+  display: block;
+  margin-bottom: 12px;
+}
+.mastery p {
+  font-size: 13px;
+  line-height: 2;
+}
 </style>
 </head>
 <body>
@@ -688,14 +908,15 @@ function validRun(r) {
     ) &&
     Array.isArray(r.answers) &&
     [r.pos, r.pos + 1].includes(r.answers.length) &&
-    r.answers.every((a) => [1, 2, 3].includes(a))
+    r.answers.every((a) => [1, 2, 3, 4].includes(a))
   );
 }
 function readState() {
-  const initial = { h: {}, run: null, counts: [0, 0, 0, 0], showLaw: false };
+  const initial = { h: {}, run: null, counts: [0, 0, 0, 0], showLaw: false, days: {} };
   try {
     const data = JSON.parse(localStorage.getItem('chizai') || 'null');
     if (!data) return initial;
+    if (data.days && typeof data.days === 'object') initial.days = data.days;
     if (data.h && typeof data.h === 'object' && !Array.isArray(data.h)) initial.h = data.h;
     if (validRun(data.run)) initial.run = data.run;
     if (
@@ -767,8 +988,13 @@ function cards(log) {
 }
 function overview() {
   const r = s.run;
-  const intro = r ? `${subjectName(r)} ・ ${r.pos + 1} 問目` : 'スキマ時間に少しずつ。';
-  return `<section class="hero">${document.querySelector('template').innerHTML}
+  const today = s.days[dayKey()]?.n || 0;
+  const intro = r
+    ? `${subjectName(r)} ・ ${r.pos + 1} 問目`
+    : today
+      ? `今日は${today}問に挑戦しました。`
+      : 'スキマ時間に少しずつ。';
+  return `<section class="hero">${mascot()}
   <div class="tag">${icon(6)} 約 2 分</div><h1>${r ? '続きから' : '今日の3問'}</h1>
   <p>${intro}</p>
   <button class="primary" onclick="${r ? 'quiz()' : 'start(-1)'}">${r ? '再開する' : '3問はじめる'}${icon(7)}</button></section>`;
@@ -801,15 +1027,16 @@ function record() {
   ${options.join('')}
   ${
     wrong.length
-      ? `<details class="weak"><summary>前回間違えた論点（${wrong.length}問）</summary>
-   <ul>${wrong.map((q) => `<li>${subjects[q.subject].name}　${esc(q.topic)}</li>`).join('')}</ul></details>`
+      ? `<details class="weak"><summary>もう一度確認する論点（${wrong.length}問）</summary>
+   <ul>${wrong.map((q) => `<li>${subjects[q.subject].name}　${esc(q.topic)}${s.h[q.id].last === 'unsure' ? '（自信なし）' : s.h[q.id].last === 'unknown' ? '（わからない）' : ''}</li>`).join('')}</ul></details>`
       : ''
   }
-  <small class="explain">間違えた問題は次回から復習の対象です。連続正解すると、次の復習の目安を1日後、3日後、7日後、14日後に延ばします。</small></article>`;
+  <small class="explain">誤答・自信なし・わからないは次回から復習の対象です。連続正解すると、次の復習の目安を1日後、3日後、7日後、14日後に延ばします。</small></article>`;
 }
 function home(log = 0) {
+  monthOffset = 0;
   frame(
-    `${log ? record() : overview()}<div class="row section"><h2>${log ? '分野別の成績' : '分野を選んで学ぶ'}</h2><small>全${items.length}問 ・ 1回3問</small></div><div class="grid">${cards(log)}</div>`,
+    `${log ? record() + learningPanel() : overview()}<div class="row section"><h2>${log ? '分野別の成績' : '分野を選んで学ぶ'}</h2><small>全${items.length}問 ・ 1回3問</small></div><div class="grid">${cards(log)}</div>${installGuide()}`,
     !!log,
   );
 }
@@ -849,17 +1076,31 @@ function start(cat, mode = 'mix') {
 }
 function answer(k) {
   const r = s.run;
-  if (!r || r.answers.length !== r.pos || ![1, 2, 3].includes(k)) return;
+  if (!r || r.answers.length !== r.pos || ![1, 2, 3, 4].includes(k)) return;
   const id = r.ids[r.pos];
   const h = (s.h[id] ??= { n: 0, ok: 0, streak: 0 });
-  if (h.n && !h.streak && k === 1) (r.recovered ??= []).push(id);
+  const unsure = k !== 4 && !!r.unsure;
+  const confident = k === 1 && !unsure;
+  if (h.n && !h.streak && confident) (r.recovered ??= []).push(id);
+  r.startStage ??= grown().idx;
+  (r.flags ??= {})[r.pos] = unsure;
+  r.unsure = false;
   r.answers.push(k);
   h.t = Date.now();
+  stamp(new Date(h.t), k, unsure);
   h.n++;
-  if (k === 1) {
-    h.ok++;
+  if (k === 1) h.ok++;
+  h.last = k === 4 ? 'unknown' : unsure ? 'unsure' : k === 1 ? 'correct' : 'wrong';
+  if (confident) {
     h.streak++;
-  } else h.streak = 0;
+    h.since ??= h.t;
+    if (!h.learned && h.t - h.since >= DAY) (r.gains ??= []).push(id);
+    h.learned = h.t - h.since >= DAY;
+  } else {
+    h.streak = 0;
+    h.learned = false;
+    delete h.since;
+  }
   h.due = h.t + DAY * intervals[Math.min(intervals.length - 1, h.streak)];
   save();
   quiz();
@@ -881,7 +1122,7 @@ function lawSwitch() {
 function toggleLaw(on) {
   s.showLaw = on;
   save();
-  main.querySelectorAll('.source blockquote').forEach(el => {
+  main.querySelectorAll('.source blockquote').forEach((el) => {
     el.hidden = !on;
     if (on) revealLaw(el);
   });
@@ -891,12 +1132,18 @@ function revealLaw(panel) {
   if (!panel || !panel.clientHeight) return;
   const mark = panel.querySelector('.focus');
   if (!mark) return;
-  const top = mark.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
+  const top =
+    mark.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop;
   panel.scrollTop = top > panel.clientHeight * 0.65 ? top - 36 : 0;
 }
-main.addEventListener('toggle', (event) => {
-  if (event.target.matches('.review-item[open]')) revealLaw(event.target.querySelector('blockquote'));
-}, true);
+main.addEventListener(
+  'toggle',
+  (event) => {
+    if (event.target.matches('.review-item[open]'))
+      revealLaw(event.target.querySelector('blockquote'));
+  },
+  true,
+);
 function terms(q) {
   const entries = Object.entries(q.terms);
   return `<details class="terms"><summary>用語の解説（${entries.length}語）</summary><dl>${entries.map(([term, meaning]) => `<dt>${esc(term)}</dt><dd>${esc(meaning)}</dd>`).join('')}</dl></details>`;
@@ -910,7 +1157,7 @@ function source(q) {
   <blockquote tabindex="0" ${s.showLaw ? '' : 'hidden'}>${highlight(original, q.lawFocus)}<small>出典：e-Gov法令検索（${retrieved} 取得）</small></blockquote></div>`;
 }
 function choices(q) {
-  return [null, q.answer, ...q.distractors];
+  return [null, q.answer, ...q.distractors, 'わからない'];
 }
 function quiz() {
   const r = s.run,
@@ -926,25 +1173,29 @@ function quiz() {
     })
     .join('');
   const note = k
-    ? `<div class="note"><strong>${k === 1 ? '正解です！' : '惜しい！ 正解は「' + esc(q.answer) + '」'}</strong><br>${esc(q.explanation)}${terms(q)}${lawSwitch()}${source(q)}</div>
+    ? `<div class="note"><strong>${k === 1 ? (r.flags?.[i] ? '正解！ 念のため復習に入れました。' : '正解です！') : (k === 4 ? '一緒に確認しましょう。正解は「' : '惜しい！ 正解は「') + esc(q.answer) + '」'}</strong><br>${esc(q.explanation)}${terms(q)}${lawSwitch()}${source(q)}</div>
  <button class="primary" onclick="next()">${i === size - 1 ? '結果を見る' : '次の問題へ'}</button>`
     : '';
   frame(`<article><div class="row"><strong>${subjects[q.subject].name}　${i + 1} / ${size}</strong><button onclick="home()">中断する</button></div>
  <progress aria-label="セット内の回答数" max="${size}" value="${i + Number(!!k)}"></progress>
- <h2 class="prompt">${highlight(q.prompt, q.promptFocus)}</h2>${buttons}${note}</article>`);
+ <h2 class="prompt">${highlight(q.prompt, q.promptFocus)}</h2>${buttons}${k ? '' : confidence(r)}${note}</article>`);
   if (k) {
     revealLaw(main.querySelector('blockquote'));
     const note = main.querySelector('.note');
     const nextButton = main.querySelector('article .primary');
-    const target = nextButton.getBoundingClientRect().bottom - note.getBoundingClientRect().top < innerHeight - 36 ? nextButton : note;
+    const target =
+      nextButton.getBoundingClientRect().bottom - note.getBoundingClientRect().top <
+      innerHeight - 36
+        ? nextButton
+        : note;
     target.scrollIntoView({ block: 'nearest' });
   }
 }
 
-function reviewRow(id, k) {
+function reviewRow(id, k, unsure) {
   const q = byId.get(id);
   const previous = k === 1 ? '' : `あなたの回答 ・ ${esc(choices(q)[k])}<br>`;
-  return `<details class="review-item"><summary><span class="${k === 1 ? '' : 'review'}">${k === 1 ? '○ 正解' : '復習'}</span>${esc(q.topic)}</summary>
+  return `<details class="review-item"><summary><span class="${k === 1 ? '' : 'review'}">${k === 4 ? 'わからない' : k === 1 ? (unsure ? '○ 要復習' : '○ 正解') : '復習'}</span>${esc(q.topic)}</summary>
  ${highlight(q.prompt, q.promptFocus)}<p>${previous}<b>正解 ・ ${esc(q.answer)}</b><br>${esc(q.explanation)}</p>${terms(q)}${source(q)}</details>`;
 }
 function next() {
@@ -965,7 +1216,7 @@ function next() {
   ];
   const title = titles[n][s.counts[n]++ % 2];
   const topic = (id) => esc(byId.get(id).topic);
-  const message =
+  let message =
     win != null
       ? `前回迷った「${topic(win)}」、今回は正解です。復習が実りましたね！`
       : n === 3
@@ -973,19 +1224,189 @@ function next() {
         : n === 0
           ? `忙しい中、3問に向き合えましたね。今日は「${topic(firstMiss)}」だけ振り返れば十分です。`
           : `「${topic(r.ids[r.answers.indexOf(1)])}」はばっちり。次は「${topic(firstMiss)}」を一緒に復習しましょう。`;
+  const tentative = r.ids.find((id, i) => r.answers[i] === 1 && r.flags?.[i]);
+  if (tentative != null && win == null)
+    message = `「${topic(tentative)}」は迷いながらも正解。次の復習でもう一度確かめましょう。`;
+  const gained = r.gains?.find((id) => r.ids.includes(id));
+  if (gained != null)
+    message = `「${topic(gained)}」は24時間以上あけて再び正解。時間がたっても思い出せましたね！`;
+  const growth = grown();
+  const changed = growth.idx > r.startStage;
   s.run = null;
   save();
-  const owl = document.querySelector('template').content.firstElementChild.cloneNode(true);
-  owl.setAttribute('viewBox', '161 54 230 219');
-  owl.removeAttribute('class');
-  const rows = r.ids.map((id, i) => reviewRow(id, r.answers[i])).join('');
+  const rows = r.ids.map((id, i) => reviewRow(id, r.answers[i], r.flags?.[i])).join('');
   const more = r.mode === 'new' && items.filter((q) => !s.h[q.id]).length >= size ? 'new' : 'mix';
-  frame(`<article class="result"><div class="praise">${owl.outerHTML}<strong>3問中 ${n}問正解</strong><h1>${title}</h1><p>${message}</p></div>
+  frame(`<article class="result"><div class="praise">${mascot(true)}<strong>3問中 ${n}問正解</strong><h1>${title}</h1><p>${message}</p><small class="stage">${changed ? growth.label + 'に成長しました！' : growth.label + '　累計 ' + growth.n + '問'}</small></div>
  <h2 style="margin-top:16px;font-size:17px">今回の振り返り</h2>${lawSwitch()}${rows}
  <button class="primary" onclick="home()">ここで終わる</button>
  <button style="margin:auto" onclick="start(${r.cat},'${more}')">${r.cat >= 0 ? subjects[r.cat].name + 'を' : more === 'new' ? '未挑戦から' : ''}もう3問解く ${icon(7)}</button></article>`);
 }
+
+function dayKey(d = new Date()) {
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, '0'),
+    String(d.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+function stamp(date, k, uncertain) {
+  const day = (s.days[dayKey(date)] ??= { n: 0, ok: 0, unknown: 0, unsure: 0 });
+  day.n++;
+  if (k === 1) day.ok++;
+  if (k === 4) day.unknown++;
+  else if (uncertain) day.unsure++;
+}
+let monthOffset = 0;
+function calendar() {
+  const now = new Date(),
+    first = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+  const y = first.getFullYear(),
+    m = first.getMonth(),
+    days = new Date(y, m + 1, 0).getDate();
+  let count = 0,
+    attempts = 0,
+    cells = '<span></span>'.repeat(first.getDay());
+  for (let n = 1; n <= days; n++) {
+    const key = dayKey(new Date(y, m, n)),
+      day = s.days[key],
+      today = key === dayKey(now);
+    const attrs = today ? 'aria-current="date"' : '';
+    if (day) {
+      count++;
+      attempts += day.n;
+      cells += `<button ${attrs} aria-label="${m + 1}月${n}日、${day.n}問" aria-pressed="false" onclick="inspectDay(this,'${key}')">${n}</button>`;
+    } else cells += `<span ${attrs}>${n}</span>`;
+  }
+  return `<div class="row"><button aria-label="前の月" onclick="changeMonth(-1)">‹</button><b>${y}年${m + 1}月</b><button aria-label="次の月" onclick="changeMonth(1)" ${monthOffset === 0 ? 'disabled' : ''}>›</button></div>
+ <div class="dates">${[...'日月火水木金土'].map((d) => `<small>${d}</small>`).join('')}${cells}</div>
+ <div class="monthly">${count}日学習　合計 ${attempts}問</div>
+ <small id="dayInfo" aria-live="polite">${count ? '葉っぱの日付を押すと、その日の記録が見られます。' : 'この月の記録はありません。'}</small>`;
+}
+function changeMonth(delta) {
+  monthOffset = Math.min(0, monthOffset + delta);
+  document.querySelector('#month').innerHTML = calendar();
+}
+function inspectDay(el, key) {
+  const day = s.days[key];
+  document
+    .querySelectorAll('.dates button')
+    .forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+  document.querySelector('#dayInfo').textContent =
+    `${Number(key.slice(-2))}日　${day.n}問中${day.ok}問正解 ／ 自信なし ${day.unsure}問 ／ わからない ${day.unknown}問`;
+}
+const stages = [
+  [0, '芽ぶき'],
+  [3, '若葉'],
+  [15, '花咲く'],
+  [36, '学びの博士'],
+  [72, '星の博士'],
+];
+function grown() {
+  const n = total(answeredRows(items), 'n');
+  const idx = stages.filter(([min]) => min <= n).length - 1;
+  const next = stages[idx + 1];
+  return { idx, n, label: stages[idx][1] + 'のフクロウ', remaining: next ? next[0] - n : 0 };
+}
+function mascot(portrait = false) {
+  const svg = document.querySelector('template').content.firstElementChild.cloneNode(true);
+  const { idx } = grown();
+  if (portrait) {
+    const body = svg.querySelector('path[fill="#a87349"]');
+    const group = body.parentNode;
+    while (group.firstElementChild !== body) group.firstElementChild.remove();
+    svg.replaceChildren(group);
+    svg.setAttribute('viewBox', '160 8 230 250');
+    svg.removeAttribute('class');
+  }
+  const leaf =
+    '<path d="M274 96Q228 96 220 60Q261 47 274 96Q290 49 330 55Q322 90 274 96Z" fill="#79b86a"/>';
+  const flower =
+    '<path fill="#fff7d5" d="M275 45C245 10 221 58 251 63C215 84 256 113 275 84C292 113 335 84 300 63C328 33 292 19 275 45Z"/><circle cx="275" cy="63" r="16" fill="#ffbe58"/>';
+  const cap =
+    '<path fill="#305c52" d="M221 63V98Q276 83 330 98V63Z"/><path fill="#426f63" d="M181 54L273 20 369 54 273 84Z"/><path d="M340 67V106" stroke="#c78322"/><path fill="#ffc857" d="M340 95L331 118H349Z"/>';
+  const stars =
+    '<path fill="#ffd462" stroke="#b27a23" d="M275 32l7 14 16 2-12 12 3 16-14-8-14 8 3-16-12-12 16-2Z M195 82l5 13 13 5-13 5-5 13-5-13-13-5 13-5Z"/>';
+  if (idx)
+    svg.querySelector('path[fill="#77a568"]').outerHTML = [
+      null,
+      leaf,
+      leaf + flower,
+      cap,
+      cap + stars,
+    ][idx];
+  return svg.outerHTML;
+}
+function growthCard() {
+  const { idx, n, label, remaining } = grown();
+  return `<section class="growth">${mascot(true)}<div><small>累計 ${n}問　・　成長 ${idx + 1} / 5</small><h2>${label}</h2><small>${remaining ? 'あと' + remaining + '問で次の姿に' : '一番大きく育ちました！'}</small></div></section>`;
+}
+function mastery() {
+  return `<article class="mastery"><h2>分野別の定着度</h2>
+ <p><span class="legend">定着</span> 24時間以上あけて再び正解<br><span class="legend pending">確認中</span> 正解後、次の確認待ち</p>
+ ${subjects
+   .map(({ name }, i) => {
+     const group = items.filter((q) => q.subject === i);
+     const learned = group.filter((q) => s.h[q.id]?.learned).length;
+     const checking = group.filter((q) => s.h[q.id]?.since != null && !s.h[q.id].learned).length;
+     const pct = Math.round((100 * learned) / group.length);
+     return `<div class="row"><b>${name}</b><small>定着 ${learned} / ${group.length}問　<b>${pct}%</b></small></div>
+     <div class="meter" role="meter" aria-label="${name}の定着度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
+     <span style="width:${(100 * learned) / group.length}%"></span><span style="width:${(100 * checking) / group.length}%"></span></div>
+     <small class="checking">${checking ? `確認中 ${checking}問` : learned === group.length ? '全問定着' : '確認中 0問'}</small>`;
+   })
+   .join('')}
+ <details><summary>定着度の見方</summary>分野内の全問題のうち、初回の正解から24時間以上あけて再び正解した問題の割合です。途中で誤答したり「自信なし」「わからない」を選ぶと、もう一度最初から確認します。更新前の回答は累計・正答率・成長に反映し、定着度とカレンダーは更新後から記録します。</details></article>`;
+}
+function learningPanel() {
+  return `${growthCard()}${mastery()}<article class="calendar"><h2>学習カレンダー</h2><div id="month">${calendar()}</div><small>1問で葉っぱが付きます。お休みしても成長はそのまま。</small></article>`;
+}
+function confidence(r) {
+  return `<div class="confidence"><label><input type="checkbox" ${r.unsure ? 'checked' : ''} onchange="s.run.unsure=this.checked;save()"> 自信なし</label><button onclick="answer(4)">わからない</button></div><small class="hint">迷ったら「自信なし」にチェックしてから回答。正解でも復習できます。</small>`;
+}
+
+let promptInstall = null;
+let offlineStatus = '初回はオンラインで開いてください。';
+function installGuide() {
+  return `<details class="install"><summary>ホーム画面に追加・オフライン学習</summary>
+ <p id="status" role="status">${offlineStatus}</p>
+ <button id="installButton" ${promptInstall ? '' : 'hidden'} onclick="installApp()">アプリをインストール</button>
+ <p>iPhone・iPad は Safari の共有メニューから「ホーム画面に追加」を選びます。Android は Chrome のメニューから「ホーム画面に追加」または「アプリをインストール」を選びます。</p>
+ <p>保存が完了すると、問題・解説・用語・収録条文は通信なしで使えます。e-Govのリンク先は通信が必要です。学習記録はこの端末に保存され、起動方法やブラウザによって別々になることがあります。</p></details>`;
+}
+function offlineMessage(message) {
+  offlineStatus = message;
+  const el = document.getElementById('status');
+  if (el) el.textContent = message;
+}
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  promptInstall = event;
+  const button = document.querySelector('#installButton');
+  if (button) button.hidden = false;
+});
+async function installApp() {
+  if (!promptInstall) return;
+  const event = promptInstall;
+  promptInstall = null;
+  document.querySelector('#installButton').hidden = true;
+  await event.prompt();
+}
 home();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  offlineMessage('オフライン用の教材を確認しています。');
+  navigator.serviceWorker
+    .register('./sw.js')
+    .then(async (reg) => {
+      await navigator.serviceWorker.ready;
+      const cache = await caches.open('chizai-biyori-v1');
+      if (await cache.match(new URL('./', location.href)))
+        offlineMessage('オフライン学習の準備ができました。');
+      else offlineMessage('オンラインで再読み込みして教材を保存してください。');
+    })
+    .catch(() =>
+      offlineMessage('オフライン保存を確認できません。通信とブラウザの設定をご確認ください。'),
+    );
+}
 
 </script>
 </body>

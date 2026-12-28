@@ -1,0 +1,91 @@
+"""Run against a loopback-only copy at the GitHub Pages path."""
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from tempfile import TemporaryDirectory
+from threading import Thread
+from pathlib import Path
+from functools import partial
+from shutil import copy, which
+from playwright.sync_api import sync_playwright
+
+ROOT=Path(__file__).resolve().parents[1]
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self,*args): pass
+
+def check(base, browser):
+    context=browser.new_context(viewport={'width':360,'height':800},timezone_id="Asia/Tokyo")
+    page=context.new_page()
+    page.set_default_timeout(6000)
+    errors=[]
+    page.on("pageerror",lambda err:errors.append(str(err)))
+    page.goto(base+'?v=first')
+    page.wait_for_function("navigator.serviceWorker.controller && document.querySelector('#status').textContent.includes('できました')")
+    page.click('.install summary')
+    assert not page.locator('#installButton[hidden]').is_visible()
+    page.click('.primary')
+    page.check('.confidence input')
+    context.set_offline(True)
+    page.reload()
+    page.click('.primary')
+    assert page.is_checked('.confidence input')
+    page.click('[onclick="answer(1)"]')
+    assert page.evaluate("s.h[0].ok===1 && !s.h[0].streak && !s.h[0].learned")
+    page.click('.primary')
+    page.click('.confidence button')
+    page.goto(base+'index.html')
+    page.click('.primary')
+    assert '確認しましょう' in page.inner_text('.note')
+    assert page.evaluate('s.h[1].n===1 && s.h[1].last==="unknown"')
+    page.click('.primary')
+    page.click('[onclick="answer(1)"]')
+    page.click('.primary')
+    assert '成長しました' in page.inner_text('.praise')
+    assert '要復習' in page.inner_text('.result')
+    page.click('nav button:last-child')
+    page.click('.dates button')
+    assert '3問中2問正解' in page.inner_text('#dayInfo')
+    assert '自信なし 1問' in page.inner_text('#dayInfo')
+    assert 'わからない 1問' in page.inner_text('#dayInfo')
+    page.click('[aria-label="前の月"]')
+    assert not page.locator('.dates button').count()
+    page.click('[aria-label="次の月"]')
+    assert page.locator('.dates button').count()==1
+    for width in [320,375,430,820,1280]:
+        page.set_viewport_size({'width':width,'height':810})
+        assert page.evaluate('document.body.scrollWidth<=innerWidth')
+    page.goto(base)
+    page.click('nav button:last-child')
+    assert page.locator('.dates button').count()==1
+    assert page.evaluate("""()=>{
+      const first=new Date('2026-12-31T14:59:00Z').getTime()
+      const respond=(t,k=1,unsure=false)=>{
+       Date.now=()=>first+t
+       s.run={pos:0,cat:0,answers:[],ids:[0,4,8],orders:[[1,2,3],[1,2,3],[1,2,3]],unsure}
+       answer(k)
+       return s.h[0].learned
+      }
+      s.h={};s.days={}
+      if(respond(0)||respond(120000)||respond(DAY-1)||!respond(DAY))return false
+      if(s.days['2026-12-31'].n!==1||s.days['2027-01-01'].n!==3)return false
+      if(respond(DAY+100,1,true)||respond(2*DAY)||!respond(3*DAY)||respond(4*DAY,4))return false
+      for(const [i,[count]] of stages.entries()){
+       s.h[0].n=count
+       if(grown().idx!==i||!mascot(true).includes('<svg'))return false
+      }
+      return true
+    }""")
+    assert not errors,errors
+    print('PASS offline, session, confidence, day/month/year rollovers, retention, owl, 5 widths')
+    context.close()
+
+if __name__=='__main__':
+    with TemporaryDirectory() as d, sync_playwright() as p:
+        path=Path(d)/'chizai-biyori'
+        path.mkdir()
+        for name in ['index.html','sw.js','manifest.webmanifest',*ROOT.glob('owl-*.png')]:
+            copy(ROOT/name,path)
+        with ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=d)) as server:
+            Thread(target=server.serve_forever,daemon=True).start()
+            browser=p.chromium.launch(executable_path=which('chromium'))
+            check(f'http://127.0.0.1:{server.server_port}/chizai-biyori/',browser)
+            browser.close()
+            server.shutdown()

@@ -1,0 +1,16 @@
+{
+ "name":"知財びより",
+ "short_name":"知財びより",
+ "lang":"ja",
+ "id":"./",
+ "start_url":"./",
+ "scope":"./",
+ "display":"standalone",
+ "theme_color":"#236449",
+ "background_color":"#faf9f4",
+ "icons":[
+  {"src":"owl-192.png","sizes":"192x192","type":"image/png"},
+  {"src":"owl-512.png","sizes":"512x512","type":"image/png"},
+  {"src":"owl-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+ ]
+}

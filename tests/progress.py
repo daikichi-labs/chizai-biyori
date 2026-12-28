@@ -19,6 +19,22 @@ def check(base, browser):
     page.on("pageerror",lambda err:errors.append(str(err)))
     page.goto(base+'?v=first')
     page.wait_for_function("navigator.serviceWorker.controller && document.querySelector('#status').textContent.includes('できました')")
+    assert "ホーム画面に追加" in page.inner_text(".install")
+    for setup in [
+        "Object.defineProperty(navigator,'standalone',{value:true})",
+        """const original = window.matchMedia.bind(window);
+        window.matchMedia = query => query.includes('display-mode: standalone')
+          ? {matches:true} : original(query)""",
+    ]:
+        app=context.new_page()
+        app.add_init_script(setup)
+        app.goto(base)
+        for selector in ['nav button:last-child', 'nav .logo']:
+            app.click(selector)
+            assert 'ホーム画面に追加' not in app.text_content('.install')
+            assert not app.locator('#installButton').count()
+            assert app.locator('#status').count()==1
+        app.close()
     page.click('.install summary')
     assert not page.locator('#installButton[hidden]').is_visible()
     page.click('.primary')

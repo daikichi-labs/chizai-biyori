@@ -514,7 +514,25 @@ function confidence(r) {
 
 let promptInstall = null;
 let offlineStatus = '初回はオンラインで開いてください。';
+const standalone = window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)');
+let justInstalled = false;
+function appMode() {
+  return justInstalled || standalone.matches || navigator.standalone === true;
+}
+function refreshGuide() {
+  const guide = document.querySelector('.install');
+  if (guide) guide.outerHTML = installGuide();
+}
+standalone.addEventListener?.('change', refreshGuide);
+window.addEventListener('appinstalled', () => {
+  justInstalled = true;
+  promptInstall = null;
+  refreshGuide();
+});
 function installGuide() {
+  if (appMode()) return `<details class="install"><summary>オフライン学習</summary>
+    <p id="status" role="status">${offlineStatus}</p>
+    <p>教材の保存後は、通信なしで問題・解説・用語・収録条文を確認できます。e-Govのリンク先は通信が必要です。</p></details>`;
   return `<details class="install"><summary>ホーム画面に追加・オフライン学習</summary>
  <p id="status" role="status">${offlineStatus}</p>
  <button id="installButton" ${promptInstall ? '' : 'hidden'} onclick="installApp()">アプリをインストール</button>
@@ -528,6 +546,7 @@ function offlineMessage(message) {
 }
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
+  if (appMode()) return;
   promptInstall = event;
   const button = document.querySelector('#installButton');
   if (button) button.hidden = false;

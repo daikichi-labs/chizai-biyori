@@ -2,6 +2,19 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#faf9f4;color:#243f35;font:16px/1.7 "Hiragino Sans","Yu Gothic",sans-serif}header{border-bottom:1px solid #e6e6dd;background:#fffef9}nav,main{width:min(860px,92%);margin:auto}nav,button,.row{display:flex;align-items:center;gap:10px}nav{height:80px}button{cursor:pointer;border:0;background:none;color:inherit;font:inherit;font-weight:650;padding:10px 16px;border-radius:30px;justify-content:center;transition:.18s}button:hover{filter:brightness(.95);transform:translateY(-1px)}svg{width:22px;height:22px;flex:none}.logo{margin-right:auto;padding:0;font-size:23px;letter-spacing:1px}.logo svg{width:40px;height:44px}nav button{font-size:14px;color:#62736b}.active{background:#e4eee1;color:#246345}main{margin:42px auto 80px}.hero{isolation:isolate;position:relative;overflow:hidden;background:#e5efdf;border-radius:30px;padding:46px 50px}.art{position:absolute;right:0;bottom:0;width:59%;height:auto;z-index:-1}.tag{display:inline-flex;align-items:center;gap:7px;font-weight:bold;color:#446953;font-size:14px}.tag svg{width:18px}h1{font-size:42px;letter-spacing:2px;margin:5px 0 0}p{margin:4px 0 26px;color:#52695e}.primary{background:#236449;color:white;padding:15px 27px;gap:30px;box-shadow:0 4px 0 #164b36}.row{justify-content:space-between}h2{font-size:21px;margin:0}.section{margin:35px 0 16px}small{color:#68786f;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card,article,.choice{border:1px solid #e4e4d9;background:white;border-radius:19px;box-shadow:0 3px 4px #243f3505}.card{justify-content:start;text-align:left;padding:21px;gap:16px;font-size:18px}.card small{display:block;font-weight:400}.card>svg{margin-left:auto;color:#839189;width:18px}i{display:grid;place-items:center;width:50px;height:50px;border-radius:16px}i svg{width:27px;height:27px}article{padding:32px;margin:18px auto;max-width:690px}.choice{width:100%;margin:12px 0;padding:16px;justify-content:start;text-align:left;border-radius:13px}.choice b{color:#62736b}.good{background:#e3f3e5;border-color:#65a57a}.bad{background:#ffebe3;border-color:#d48a71}button:disabled{cursor:default;filter:none;transform:none}.note{background:#f5f6ee;border-radius:14px;padding:17px;margin:20px 0}progress{width:100%;accent-color:#39855c;height:10px;margin:12px 0 24px}footer{text-align:center;color:#728075;font-size:13px;margin:30px 0}article .primary{width:100%}a{color:#29664d}
 @media(max-width:720px){nav{height:66px;gap:3px}nav button{padding:9px;gap:5px;font-size:13px}.logo{font-size:18px}.logo svg{width:30px}main{margin-top:22px}.hero{padding:26px 21px 120px;border-radius:22px}.art{width: min(75%,306px);right:-6%}h1{font-size:30px}.hero p{font-size:14px;margin-bottom:18px;max-width:100%;margin-bottom:30px}.primary{padding:12px 18px;gap:10px;font-size:15px}.grid{gap:9px}.card{padding:14px;display:block;position:relative;font-size:16px}.card>svg{position:absolute;right:12px;top:23px}i{width:38px;height:38px;margin-bottom:7px;border-radius:12px}i svg{width:22px}.section{margin-top:24px}h2{font-size:18px}article{padding:18px}small{font-size:12px}}
+
+.result{max-width:560px;padding:18px}
+.praise{text-align:center;background:#edf4e7;padding:16px;border-radius:16px}
+.praise svg{display:block;margin:auto;width:86px;height:82px}
+.praise p{margin:6px auto;max-width:26em;font-size:15px}
+.praise h1{font-size:26px;margin:0}
+.praise strong{color:#246549;font-size:17px}
+details{border-bottom:1px solid #e5e8df;font-size:14px}
+summary{cursor:pointer;padding:13px 0;font-weight:bold}
+summary span{float:right;color:#256747}
+summary .review{color:#995029}
+details p{margin:6px 0 14px}
+.result .primary{margin:20px auto 8px}
 </style>
 <header><nav></nav></header><main></main>
 <template><svg class="art" viewBox="0 0 500 330" xmlns="http://www.w3.org/2000/svg">
@@ -74,13 +87,40 @@ if(cat<0&&ids.every(j=>s.h[j]?.streak===0)&&pool.some(j=>!s.h[j]))ids[2]=pool.fi
 s.run={cat,pos:0,ids,answers:[],orders:ids.map(()=>{let a=[1,2,3];for(let i=2;i;i--){let k=Math.floor(Math.random()*(i+1));[a[i],a[k]]=[a[k],a[i]]}return a})};save();quiz()}
 function answer(k){
 let r=s.run,j=r.ids[r.pos];if(r.answers[r.pos])return
-r.answers.push(k);let h=s.h[j]??={n:0,ok:0,streak:0};h.n++;h.t=Date.now()
+r.answers.push(k);let h=s.h[j]??={n:0,ok:0,streak:0};if(h.n&&!h.streak&&k===1)(r.recovered??=[]).push(j);h.n++;h.t=Date.now()
 if(k===1){h.ok++;h.streak++}else h.streak=0
 h.due=h.t+86400000*[0,1,3,7,14][Math.min(4,h.streak)];save();quiz()}
+
+const topics=['新規性喪失の例外','著作者人格権','商標の類似と侵害','部分意匠','先願主義','引用の要件','商標権の更新','意匠権の存続期間','特許発明の技術的範囲','翻案権の譲渡','不使用取消審判','秘密意匠']
 function next(){
-let r=s.run;if(++r.pos<3){save();return quiz()}
-let n=r.answers.filter(k=>k===1).length;s.run=null;save()
-frame('<article><h2>おつかれさまでした！</h2><h1>3問中 '+n+'問正解</h1><p>'+(n===3?'次は少し間をあけて復習しましょう。':'間違えた問題は次の出題で優先します。')+'</p><button class="primary" onclick="home()">学習を終える</button><button style="margin:12px auto" onclick="start(-1)">もう3問解く</button></article>')}
+ const r=s.run
+ if(++r.pos<3){save();return quiz()}
+ const n=r.answers.filter(k=>k===1).length
+ const firstMiss=r.ids.find((j,i)=>r.answers[i]!==1)
+ const win=r.recovered?.[0]
+ const titles=[
+ ['3問、おつかれさま！','今日の3問、完走です！'],
+ ['ひとつ、正解！','大切な1問が解けました！'],
+ ['2問正解、お見事！','あと一歩で満点！'],
+ ['全問正解、お見事！','満点です！ すごい！']
+ ]
+ const counts=s.counts??=[0,0,0,0]
+ const title=titles[n][counts[n]++%2]
+ let message=win!=null?'前回迷った「'+topics[win]+'」、今回は正解です。復習が実りましたね！':
+ n===3?'「'+topics[r.ids[2]]+'」まで、3問ともばっちり。今日はここでひと息つきませんか。':
+ n===0?'忙しい中、3問に向き合えましたね。今日は「'+topics[firstMiss]+'」だけ振り返れば十分です。':
+ '「'+topics[r.ids[r.answers.indexOf(1)]]+'」はばっちり。次は「'+topics[firstMiss]+'」を一緒に復習しましょう。'
+ s.run=null;save()
+ const owl=document.querySelector('template').content.firstElementChild.cloneNode(true)
+ owl.setAttribute('viewBox','161 54 230 219')
+ owl.removeAttribute('class')
+ owl.setAttribute('aria-hidden','true')
+ const rows=r.ids.map((j,i)=>{
+ const k=r.answers[i],q=questions[j]
+ return `<details><summary><span class="${k===1?'':'review'}">${k===1?'○ 正解':'復習'}</span>${topics[j]}</summary>${q[0]}<p>${k===1?'':'あなたの回答 ・ '+q[k]+'<br>'}<b>正解 ・ ${q[1]}</b><br>${q[4]}</p></details>`
+ }).join('')
+ frame(`<article class="result"><div class="praise">${owl.outerHTML}<strong>3問中 ${n}問正解</strong><h1>${title}</h1><p>${message}</p></div><h2 style="margin-top:16px;font-size:17px">今回の振り返り</h2>${rows}<button class="primary" onclick="home()">ここで終わる</button><button style="margin:auto" onclick="start(-1)">もう3問解く ${icon(7)}</button></article>`)
+}
 function quiz(){
 let r=s.run,i=r.pos,j=r.ids[i],q=questions[j],k=r.answers[i]
 frame('<article><div class="row"><strong>'+names[j%4]+'　'+(i+1)+' / 3</strong><button onclick="home()">中断する</button></div><progress max="3" value="'+(i+!!k)+'"></progress><h2>'+q[0]+'</h2>'+r.orders[i].map((v,m)=>'<button class="choice '+(k?v===1?'good':v===k?'bad':'':'')+'" '+(k?'disabled':'onclick="answer('+v+')"')+'><b>'+'ABC'[m]+'</b>'+q[v]+'</button>').join('')+(k?'<div class="note"><strong>'+(k===1?'正解です！':'惜しい！ 正解は「'+q[1]+'」')+'</strong><br>'+q[4]+'<br><a target="_blank" rel="noopener" href="https://laws.e-gov.go.jp/law/'+laws[j%4]+'#Mp-At_'+q[5]+'">'+names[j%4]+' 第'+q[5]+'条 ↗</a></div><button class="primary" onclick="next()">'+(i===2?'結果を見る':'次の問題へ')+'</button>':'')+'</article>')}

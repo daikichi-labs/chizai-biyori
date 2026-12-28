@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>問題の下書き｜知財びより</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 760px;
+      padding: 20px 16px 80px;
+      color: #203b30;
+      background: #faf9f4;
+      font: 16px/1.65 sans-serif;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #276744;
+    }
+    h1 {
+      font-size: 25px;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 0 0 10px;
+    }
+    p {
+      margin: 6px 0 12px;
+      font-size: 14px;
+    }
+    section {
+      border: 1px solid #e1e4d8;
+      border-radius: 18px;
+      background: #fff;
+      padding: 20px;
+      margin: 16px 0;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: bold;
+      margin: 10px 0;
+    }
+    input,
+    textarea,
+    select,
+    button {
+      font: inherit;
+      font-weight: 400;
+      padding: 10px 12px;
+      border: 1px solid #ccd6cc;
+      border-radius: 10px;
+      color: inherit;
+      background: #fff;
+    }
+    input,
+    textarea,
+    select {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      font-size: 16px;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 74px;
+    }
+    button {
+      background: #226346;
+      color: white;
+      cursor: pointer;
+      border: 0;
+      font-weight: bold;
+    }
+    button.secondary {
+      background: #e6f1e8;
+      color: #265b44;
+    }
+    select {
+      max-width: 100%;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .row label {
+      flex: 1 1 170px;
+    }
+    #original {
+      white-space: pre-line;
+      background: #f6f7f1;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 14px;
+      max-height: 250px;
+      overflow: auto;
+      margin: 10px 0;
+    }
+    small {
+      color: #576e60;
+      font-weight: normal;
+    }
+    #msg {
+      color: #94401f;
+      font-weight: bold;
+    }
+  </style>
+  <header><b>知財びより</b><small>教材作成用</small></header>
+  <h1>問題の下書き</h1>
+  <p>
+    1問ずつ入力して、下書きをファイルに保存できます。内容は外部に送信されません。ページを閉じる前に保存してください。
+  </p>
+  <form id="editor">
+    <section>
+      <h2>1　根拠となる条文</h2>
+      <div class="row">
+        <label>分野<select name="subject"></select></label>
+        <label>条文<select name="article"></select></label>
+      </div>
+      <small>収録済みの条文から選べます。原文の出典はe-Gov法令検索です。</small>
+      <div id="original" tabindex="0"></div>
+      <label
+        >条文の強調箇所 <small>原文からコピーして、登場順に1行ずつ入力</small
+        ><textarea required name="lawFocus"></textarea>
+      </label>
+    </section>
+    <section>
+      <h2>2　三択問題</h2>
+      <label>論点名<input required name="topic" placeholder="例　共同出願" /></label>
+      <label>問題文<textarea required name="prompt"></textarea></label>
+      <label
+        >問題文の強調箇所 <small>問題文からコピーして、登場順に1行ずつ入力</small
+        ><textarea required name="promptFocus"></textarea>
+      </label>
+      <label>正解<input required name="answer" /></label>
+      <label>誤答 1<input required name="wrong1" /></label>
+      <label>誤答 2<input required name="wrong2" /></label>
+      <small>出題時に選択肢の順番は自動で入れ替わります。</small>
+    </section>
+    <section>
+      <h2>3　解説と用語</h2>
+      <label>正解の理由<textarea required name="explanation"></textarea></label>
+      <label
+        >用語と意味 <small>1行に1語ずつ、全角の「＝」で区切ってください</small
+        ><textarea
+          required
+          name="terms"
+          placeholder="共有＝一つの権利を複数の人や組織が一緒に持つことです。"
+        ></textarea>
+      </label>
+    </section>
+    <p aria-live="polite" id="msg"></p>
+    <div class="row">
+      <button type="submit">検証して下書きを保存</button
+      ><button type="button" class="secondary" id="example">記入例を見る</button>
+    </div>
+    <p>保存したJSONファイルは、アプリの開発者に渡して取り込めます。保存だけでは公開されません。</p>
+  </form>
+  <script type="application/json" id="catalog">
+    {{CATALOG}}
+  </script>
+  <script>
+    const catalog = JSON.parse(document.getElementById('catalog').textContent);
+    const form = document.getElementById('editor'),
+      fields = form.elements;
+    const msg = document.getElementById('msg'),
+      original = document.getElementById('original');
+    const subject = fields.namedItem('subject'),
+      article = fields.namedItem('article');
+    for (const [key, obj] of Object.entries(catalog)) subject.add(new Option(obj.title, key));
+    function show() {
+      original.textContent = catalog[subject.value].articles[article.value];
+      original.scrollTop = 0;
+      fields.lawFocus.value = '';
+    }
+    function articles() {
+      article.replaceChildren();
+      const rows = Object.entries(catalog[subject.value].articles).sort(([a], [b]) =>
+        a.localeCompare(b, 'en', { numeric: true }),
+      );
+      for (const [id, text] of rows) article.add(new Option(text.split('\n')[0], id));
+      show();
+    }
+    subject.onchange = articles;
+    article.onchange = show;
+    articles();
+    function setField(key, value) {
+      fields.namedItem(key).value = value;
+    }
+    document.getElementById('example').onclick = () => {
+      if (
+        [...form.querySelectorAll('input,textarea')].some((el) => el.value) &&
+        !confirm('入力中の内容を記入例に置き換えますか？')
+      )
+        return;
+      const q = catalog[subject.value].example;
+      article.value = q.article;
+      show();
+      for (const key of ['topic', 'prompt', 'answer', 'explanation']) setField(key, q[key]);
+      setField('wrong1', q.distractors[0]);
+      setField('wrong2', q.distractors[1]);
+      setField('lawFocus', q.lawFocus.join('\n'));
+      setField('promptFocus', q.promptFocus.join('\n'));
+      setField(
+        'terms',
+        Object.entries(q.terms)
+          .map((pair) => pair.join('＝'))
+          .join('\n'),
+      );
+      msg.textContent = '収録中の問題です。新しい問題に書き換えてください。';
+      window.scrollTo(0, 0);
+    };
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      try {
+        const draft = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
+        if (Object.values(draft).some((v) => !v)) throw Error('空欄があります。');
+        if (catalog[draft.subject].prompts.includes(draft.prompt))
+          throw Error('既に収録されている問題です。問題文を変えてください。');
+        draft.distractors = [draft.wrong1, draft.wrong2];
+        delete draft.wrong1;
+        delete draft.wrong2;
+        if (new Set([draft.answer, ...draft.distractors]).size !== 3)
+          throw Error('選択肢が重複しています。');
+        for (const [key, body] of [
+          ['lawFocus', original.textContent],
+          ['promptFocus', draft.prompt],
+        ]) {
+          const lines = draft[key]
+            .split('\n')
+            .map((s) => s.trim())
+            .filter(Boolean);
+          let offset = 0;
+          for (const line of lines) {
+            const pos = body.indexOf(line, offset);
+            if (pos < 0)
+              throw Error(
+                (key === 'lawFocus' ? '条文' : '問題文') +
+                  'の強調箇所が見つかりません。文字と順番を確認してください。「' +
+                  line +
+                  '」',
+              );
+            offset = pos + line.length;
+          }
+          draft[key] = lines;
+        }
+        const terms = Object.create(null);
+        for (const row of draft.terms.split('\n').filter((s) => s.trim())) {
+          const at = row.indexOf('＝'),
+            term = row.slice(0, at).trim(),
+            definition = row.slice(at + 1).trim();
+          if (at < 1 || !term || !definition || Object.hasOwn(terms, term))
+            throw Error('用語は「用語＝意味」の形で、重複なく入力してください。');
+          terms[term] = definition;
+        }
+        draft.terms = terms;
+        const url = URL.createObjectURL(
+          new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' }),
+        );
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'draft-' + draft.subject + '-' + Date.now() + '.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        msg.textContent = '下書きを作成しました。ダウンロード先をご確認ください。';
+      } catch (e) {
+        msg.textContent = e.message;
+      }
+    };
+  </script>
+</html>

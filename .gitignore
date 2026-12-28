@@ -1,0 +1,4 @@
+/editor.html
+/draft-*.json
+__pycache__/
+.venv/

@@ -1,6 +1,6 @@
 # 知財びより
 
-[学習を始める](https://daikichi-labs.github.io/chizai-biyori/) ・ [自動テストの結果](https://github.com/daikichi-labs/chizai-biyori/actions/workflows/test.yml)
+[初めての方へ](https://daikichi-labs.github.io/chizai-biyori/#guide) ・ [学習を始める](https://daikichi-labs.github.io/chizai-biyori/) ・ [自動テストの結果](https://github.com/daikichi-labs/chizai-biyori/actions/workflows/test.yml)
 
 約2分で3問を解き、迷った理由を振り返るスマートフォン向けの知財学習アプリです。登録やログインは不要です。6分野120問と、読み方から探せる185語の用語帳を収録しています。
 

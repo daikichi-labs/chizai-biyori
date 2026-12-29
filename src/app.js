@@ -48,6 +48,8 @@ let lastSaved = null,
   locked = false;
 const s = readState();
 function frame(html, log = false) {
+  if (log !== 3 && location.hash === '#guide')
+    history.replaceState(null, '', location.href.split('#')[0]);
   nav.innerHTML =
     logo +
     [
@@ -132,7 +134,7 @@ function record() {
 function home(log = 0) {
   monthOffset = 0;
   frame(
-    `${log ? record() + learningPanel() : overview()}<div class="row section"><h2>${log ? '分野別の成績' : '分野を選んで学ぶ'}</h2><small>全${items.length}問 ・ 1回3問</small></div><div class="grid">${cards(log)}</div>${log ? backupPanel() : glossaryLink()}${installGuide()}`,
+    `${log ? record() + learningPanel() : overview() + '<a class="guide-link" href="#guide"><span>?</span>初めての方へ' + icon(8) + '</a>'}<div class="row section"><h2>${log ? '分野別の成績' : '分野を選んで学ぶ'}</h2><small>全${items.length}問 ・ 1回3問</small></div><div class="grid">${cards(log)}</div>${log ? backupPanel() : glossaryLink()}${installGuide()}`,
     !!log,
   );
 }
@@ -467,7 +469,7 @@ async function installApp() {
   await event.prompt();
 }
 function initialize() {
-  home();
+  openRoute();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     offlineMessage('オフライン用の教材を確認しています。');
     navigator.serviceWorker
@@ -484,3 +486,43 @@ function initialize() {
       );
   }
 }
+
+function guide() {
+  const action = s.run ? 'quiz()' : 'start(-1)';
+  const label = s.run ? '続きから再開する' : '3問はじめる';
+  frame(
+    `<article class="guide">
+    <div class="guide-intro">${mascot(true)}
+      <small>知財びよりの使い方</small>
+      <h1>初めての方へ</h1>
+      <p>1回3問、目安は約2分。途中で手を止めても、同じブラウザで続きから学べます。</p>
+    </div>
+    <ol class="steps">
+      <li><h2>まずは「今日の3問」から</h2>
+      <p>画面に出る3つの選択肢から、答えを1つ選びます。特許法など、勉強したい分野を選んで始めることもできます。</p></li>
+      <li><h2>迷ったら、そのまま記録</h2>
+      <p>答える前に「自信なし」にチェックすると、正解でも復習の対象になります。「わからない」を押すと、未正解として記録して解説を開きます。</p></li>
+      <li><h2>答えの理由を確かめる</h2>
+      <p>間違えたときは、選んだ答えが違う理由も読めます。「条文の原文を表示」をオンにすると、根拠の部分が<strong class="focus">太字と下線</strong>で見つかります。</p></li>
+      <li><h2>3問終えたら、ひと休み</h2>
+      <p>結果画面で論点を押すと、解説を読み返せます。「ここで終わる」を選んでも、次の学習で復習が必要な問題を優先して出題します。</p></li>
+    </ol>
+    <button class="primary" onclick="${action}">${label}${icon(7)}</button>
+    <h2>よくある質問</h2>
+    <details><summary>途中で呼ばれたら？</summary>「中断する」でホームに戻り、時間ができたら「再開する」を押してください。回答済みの問題は解説から再開できます。</details>
+    <details><summary>復習のタイミングは？</summary>誤答や迷った問題は次回から復習対象です。自信を持って連続正解すると、復習の目安が1日、3日、7日、14日後と延びます。最初の正解から24時間以上たって再び自信を持って正解すると「定着」になります。</details>
+    <details><summary>気になる問題や用語を読み返すには？</summary>問題の右上にあるしおりを押すと「復習ノート」の「しおり」に残ります。用語帳は「えきむ」のように読み方でも検索できます。読むだけでは成績は変わりません。
+    <button onclick="notebook()">${icon(11)}復習ノートを開く</button><button onclick="glossary()">${icon(4)}用語帳を開く</button></details>
+    <details><summary>機種変更で記録を引き継ぐには？</summary>記録とメモはこのブラウザに保存されます。「学習記録」の下にある「学習記録のバックアップ・復元」でJSONを保存し、新しい端末で「ファイルから復元」を選びます。復元先の記録は置き換わります。
+    <button onclick="home(1)">${icon(5)}学習記録を開く</button></details>
+    ${installGuide()}
+    <button class="back" onclick="home()">学習ホームに戻る</button>
+  </article>`,
+    3,
+  );
+}
+function openRoute() {
+  if (location.hash === '#guide') guide();
+  else home();
+}
+window.addEventListener('hashchange', openRoute);

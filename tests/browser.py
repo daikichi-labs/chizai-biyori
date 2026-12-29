@@ -5,6 +5,24 @@ from support import launch, page_at_index
 
 
 def exercise(page):
+    page.click(".guide-link")
+    page.wait_for_selector(".guide")
+    assert page.url.endswith("#guide")
+    page.reload()
+    assert page.locator(".steps li").count() == 4
+    for width in [320, 390, 768]:
+        page.set_viewport_size({"width":width,"height":780})
+        assert page.evaluate("document.body.scrollWidth<=innerWidth")
+    page.click(".guide .primary")
+    page.click("[onclick='answer(2)']")
+    page.click(".logo")
+    before = page.evaluate("localStorage.chizai")
+    page.click(".guide-link")
+    page.get_by_text("続きから再開する").click()
+    assert page.locator(".choice:disabled").count() == 3
+    assert page.evaluate("localStorage.chizai") == before
+    page.click(".logo")
+    print("PASS guide deep link, start and resume")
     for width in [320, 375, 430, 768, 1280]:
         page.set_viewport_size({"width": width, "height": 740})
         assert page.evaluate("document.body.scrollWidth <= innerWidth")

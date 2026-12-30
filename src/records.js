@@ -3,6 +3,7 @@
 const Records = (() => {
   const core =
     typeof module === 'undefined' ? LearningCore : require('../vendor/dle/learning-core');
+  const courses = typeof module === 'undefined' ? Courses : require('./courses');
   const format = 'chizai-biyori/1';
   const object = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
   const count = (x) => Number.isSafeInteger(x) && x >= 0;
@@ -13,6 +14,8 @@ const Records = (() => {
     return {
       h: {},
       run: null,
+      scope: courses.initial,
+      paused: {},
       counts: [0, 0, 0, 0],
       showLaw: false,
       days: {},
@@ -44,8 +47,11 @@ const Records = (() => {
       expect(core.validHistory(row) && row.n > 0, '回答履歴');
       state.h[key] = row;
     }
-    if (data.run !== null) {
-      const r = data.run;
+    if (data.scope !== undefined) {
+      expect(courses.keys.includes(data.scope), '学習コース');
+      state.scope = data.scope;
+    }
+    function readRun(r, key) {
       expect(
         core.validRun(r, byId, size) &&
           r.ids.length === size &&
@@ -53,12 +59,13 @@ const Records = (() => {
           Number.isInteger(r.cat) &&
           r.cat >= -1 &&
           r.cat < subjectCount &&
+          r.ids.every((id) => courses.accepts(byId.get(id), key)) &&
           (r.cat < 0 || r.ids.every((id) => byId.get(id).subject === r.cat)) &&
           (r.mode == null || ['mix', 'new', 'review', 'notes'].includes(r.mode)) &&
           (r.startStage == null || count(r.startStage)),
         '中断したセット',
       );
-      state.run = picked(r, [
+      return picked(r, [
         'ids',
         'cat',
         'mode',
@@ -71,6 +78,14 @@ const Records = (() => {
         'gains',
         'startStage',
       ]);
+    }
+    if (data.run !== null) state.run = readRun(data.run, state.scope);
+    if (data.paused !== undefined) {
+      expect(object(data.paused), '中断したコース');
+      for (const [key, run] of Object.entries(data.paused)) {
+        expect(courses.keys.includes(key) && key !== state.scope, '中断したコース');
+        state.paused[key] = readRun(run, key);
+      }
     }
     if (data.counts !== undefined) {
       expect(

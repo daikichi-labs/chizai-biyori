@@ -1,11 +1,6 @@
 'use strict';
 
 // Read-only review never calls grade(). Bookmarks and memos are independent of mastery.
-function articleLabel(q) {
-  const [number, ...rest] = q.article.split('_');
-  return subjects[q.subject].name + ' 第' + number + '条' + rest.map((n) => 'の' + n).join('');
-}
-
 function feedback(q, choice) {
   const reason = q.feedback?.[choice - 2];
   if (!reason) return '';
@@ -28,7 +23,7 @@ function toggleBookmark(id, button) {
   }
   button.outerHTML = bookmarkButton(id, button.classList.contains('wide'));
   const count = document.querySelector('#pinsCount');
-  if (count) count.textContent = s.bookmarks.length;
+  if (count) count.textContent = coursePins().length;
   if (focus) main.querySelector('[data-pin="' + id + '"]')?.focus({ preventScroll: true });
 }
 function memoField(id) {
@@ -51,16 +46,16 @@ function answerSummary(q, choice, withBookmark = true) {
       ? `<p class="previous">あなたの回答 ・ ${esc(choices(q)[choice])}</p>`
       : '';
   return `<div class="summary-answer">${previous}<b>正解 ・ ${esc(q.answer)}</b>
-    <p>${esc(q.explanation)}</p>${feedback(q, choice)}${terms(q)}${source(q)}
+    ${explanation(q)}${feedback(q, choice)}${terms(q)}${source(q)}
     ${memoField(q.id)}${withBookmark ? bookmarkButton(q.id, true) : ''}</div>`;
 }
 
 const pageSize = 15;
 let notebookFilter = { tab: 'all', subject: -1, query: '', count: pageSize };
 function notebook(tab) {
-  const due = items.some((q) => needsReview(s.h[q.id]));
+  const due = coursePool().some((q) => needsReview(s.h[q.id]));
   notebookFilter = {
-    tab: tab || (due ? 'due' : s.bookmarks.length ? 'pins' : 'all'),
+    tab: tab || (due ? 'due' : coursePins().length ? 'pins' : 'all'),
     subject: -1,
     query: '',
     count: pageSize,
@@ -68,15 +63,15 @@ function notebook(tab) {
   frame(
     `<article class="notebook">
     <div class="row notebook-title"><h1>復習ノート</h1><button onclick="glossary()">${icon(4)}用語帳</button></div>
-    <p>間違えた問題や迷った問題は自動で「要復習」に。<br>読むだけなら、学習記録は変わりません。</p>
+    ${courseLink(true)}<p>間違えた問題や迷った問題は自動で「要復習」に。<br>読むだけなら、学習記録は変わりません。</p>
     <div class="tabs" role="group" aria-label="ノートの絞り込み">
       <button data-filter="due" onclick="filterNotes('tab','due')">要復習 <b id="dueCount"></b></button>
       <button data-filter="pins" onclick="filterNotes('tab','pins')">しおり <b id="pinsCount"></b></button>
-      <button data-filter="all" onclick="filterNotes('tab','all')">すべて <b>${items.length}</b></button>
+      <button data-filter="all" onclick="filterNotes('tab','all')">すべて <b>${coursePool().length}</b></button>
     </div>
-    <div class="filters"><div class="search">${icon(12)}<input type="search" aria-label="論点や用語を検索" placeholder="論点・用語・条文番号・メモ" oninput="filterNotes('query',this.value)"></div>
+    <div class="filters"><div class="search">${icon(12)}<input type="search" aria-label="論点や用語を検索" placeholder="論点・条文・判例・メモ・#番号" oninput="filterNotes('query',this.value)"></div>
     <select aria-label="分野" onchange="filterNotes('subject',Number(this.value))">
-    <option value="-1">すべての分野</option>${subjects.map(({ name }, i) => `<option value="${i}">${name}</option>`).join('')}</select></div>
+    <option value="-1">すべての分野</option>${courseOptions()}</select></div>
     <div id="notebookHead"></div>
     <div id="notebookList"></div>
     <div id="moreNotes"></div>
@@ -104,6 +99,9 @@ const indexText = new Map(
     normalizeText(
       [
         q.topic,
+        Courses.levels[q.level],
+        judgmentTerms(q),
+        q.application || '',
         articleLabel(q),
         q.article,
         q.prompt,
@@ -119,13 +117,14 @@ const indexText = new Map(
 function filteredNotes(now = Date.now()) {
   const { tab, subject, query } = notebookFilter;
   const terms = query.trim().split(/\s+/).map(normalizeText);
-  const pool = tab === 'pins' ? s.bookmarks.map((id) => byId.get(id)) : items;
+  const pool = tab === 'pins' ? coursePins().map((id) => byId.get(id)) : items.filter(inCourse);
   const result = pool.filter(
     (q) =>
       (subject === -1 || q.subject === subject) &&
       (tab !== 'due' || needsReview(s.h[q.id], now)) &&
       terms.every(
-        (t) => indexText.get(q.id).includes(t) || normalizeText(s.memos[q.id] || '').includes(t),
+        (t) => /^#\d+$/.test(t) ? t === '#' + q.id :
+            indexText.get(q.id).includes(t) || normalizeText(s.memos[q.id] || '').includes(t),
       ),
   );
   if (tab === 'due') result.sort((a, b) => s.h[b.id].t - s.h[a.id].t);
@@ -143,8 +142,8 @@ function noteRow(q, now) {
   const h = s.h[q.id];
   return `<div class="note-row">
     <details class="review-item notebook-item" data-note="${q.id}">
-      <summary><div><small>${articleLabel(q)}<em id="hasMemo${q.id}" ${s.memos[q.id] ? '' : 'hidden'}>メモ</em></small>
-      <b>${esc(q.topic)}</b><small class="state${needsReview(h, now) ? ' pending-review' : ''}">${noteStatus(h, now)}</small></div></summary>
+      <summary><div><small>${articleLabel(q)} ・ ${q.judgment ? '最高裁判例' : Courses.levels[q.level]}<em id="hasMemo${q.id}" ${s.memos[q.id] ? '' : 'hidden'}>メモ</em></small>
+      <b>${esc(q.topic)}</b>${q.judgment ? '<small>' + esc(q.judgment.title) + '</small>' : ''}<small class="state${needsReview(h, now) ? ' pending-review' : ''}">${noteStatus(h, now)}</small></div></summary>
       <div class="note-body"></div>
     </details>${bookmarkButton(q.id)}
     </div>`;
@@ -166,10 +165,10 @@ function renderNotebook() {
   document
     .querySelectorAll('.tabs button')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === tab)));
-  document.querySelector('#dueCount').textContent = items.filter((q) =>
+  document.querySelector('#dueCount').textContent = coursePool().filter((q) =>
     needsReview(s.h[q.id], now),
   ).length;
-  document.querySelector('#pinsCount').textContent = s.bookmarks.length;
+  document.querySelector('#pinsCount').textContent = coursePins().length;
   const count = results.length;
   const tip =
     count < size
@@ -186,9 +185,9 @@ function renderNotebook() {
   list.replaceChildren();
   if (!count) {
     const message =
-      tab === 'due' && !items.some((q) => needsReview(s.h[q.id], now))
+      tab === 'due' && !coursePool().some((q) => needsReview(s.h[q.id], now))
         ? '今は復習する問題がありません。間違えた問題や、復習の時期が来た問題がここに並びます。'
-        : tab === 'pins' && !s.bookmarks.length
+        : tab === 'pins' && !coursePins().length
           ? '気になる問題のしおりを押すと、あとからここで読み返せます。'
           : '一致する問題がありません。分野や検索する言葉を変えてみてください。';
     list.innerHTML = `<div class="empty">${icon(11)}<p role="status">${message}</p><button onclick="notebook('all')">すべての問題を見る</button></div>`;
@@ -222,7 +221,7 @@ function practiceNotes(first) {
   ids.push(...LearningCore.select(pool, s.h, size - ids.length, now, 'review'));
   const cat = notebookFilter.subject;
   if (ids.length < size) {
-    const other = studyOrder.filter((q) => (cat < 0 || q.subject === cat) && !ids.includes(q.id));
+    const other = coursePool(cat).filter((q) => !ids.includes(q.id));
     ids.push(...LearningCore.select(other, s.h, size - ids.length, now));
   }
   beginSet(ids, cat, 'notes');

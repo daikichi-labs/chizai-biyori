@@ -55,8 +55,33 @@ def check(base, browser, server):
     if browser.browser_type.name == "chromium":
         context.set_offline(True)
     page.reload()
+    page.goto(base + "#updates")
+    page.wait_for_selector(".bulletin")
+    assert page.locator(".bulletin .change").count() >= 3
+    page.click(".update-check button")
+    page.wait_for_function("document.querySelector('.update-check span').textContent.includes('通信')")
+    page.goto(base + "#album")
+    page.wait_for_selector(".album")
+    assert page.locator(".owl-shelf button:not([disabled])").count() == 1
+    assert page.locator(".owl-shelf button[disabled]").count() == 6
+    assert not page.locator(".owl-shelf button[disabled] .portrait").count()
+    page.goto(base + "#sources")
+    assert "生成AI" in page.inner_text(".sources")
+    page.goto(base + "#focus")
     page.click(".primary")
+    assert page.evaluate("s.scope==='duo:case' && s.paused['all:mix'].unsure")
+    page.click("[onclick='answer(2)']")
+    assert page.locator(".case-reason").is_visible()
+    page.click(".switch")
+    assert page.locator("blockquote .focus").first.is_visible()
+    page.reload()
+    page.click(".other-sets summary")
+    page.click(".other-sets button")
     assert page.is_checked(".confidence input")
+    # Leave the old date and growth boundary fixtures independent of the case.
+    page.evaluate("""()=>{
+        delete s.h[120]; s.days={}; s.paused={}; s.showLaw=false; save();
+    }""")
     page.click('[onclick="answer(1)"]')
     assert page.evaluate("s.h[0].ok===1 && !s.h[0].streak && !s.h[0].learned")
     page.click(".primary")
@@ -71,6 +96,14 @@ def check(base, browser, server):
     assert "成長しました" in page.inner_text(".praise")
     assert "要復習" in page.inner_text(".result")
     page.click("nav button:last-child")
+    page.click(".album-link")
+    assert page.locator(".owl-shelf button:not([disabled])").count()==2
+    assert "若葉" in page.inner_text(".album figcaption")
+    before=page.evaluate("localStorage.chizai")
+    page.click(".owl-shelf button:first-child")
+    assert "芽ぶき" in page.inner_text(".album figcaption")
+    assert page.evaluate("localStorage.chizai")==before
+    page.click(".album .back")
     page.click(".dates button")
     assert "3問中2問正解" in page.inner_text("#dayInfo")
     assert "自信なし 1問" in page.inner_text("#dayInfo")
@@ -97,11 +130,19 @@ def check(base, browser, server):
       if(respond(0)||respond(120000)||respond(DAY-1)||!respond(DAY))return false
       if(s.days['2026-12-31'].n!==1||s.days['2027-01-01'].n!==3)return false
       if(respond(DAY+100,1,true)||respond(2*DAY)||!respond(3*DAY)||respond(4*DAY,4))return false
+      const looks = new Set();
       for(const [i,[count]] of stages.entries()){
        s.h[0].n=count
        if(grown().idx!==i||!mascot(true).includes('<svg'))return false
+       looks.add(mascot(true));
+       owlAlbum();
+       if(document.querySelectorAll('.owl-shelf button:enabled').length!==i+1)return false;
+       if(!document.querySelector('figcaption').textContent.includes(stages[i][1]))return false;
+       const before=document.querySelector('figure').innerHTML;
+       chooseOwl(i+1);
+       if(document.querySelector('figure').innerHTML!==before)return false;
       }
-      return true
+      return looks.size===stages.length
     }""")
     assert not errors, errors
     print("PASS offline, session, confidence, day/month/year rollovers, retention, owl, 5 widths")

@@ -25,7 +25,7 @@ class CatalogTest(unittest.TestCase):
         build.validate(self.rows, self.snapshot)
         datetime.date.fromisoformat(self.snapshot["retrieved"])
         self.assertEqual(set(self.rows), set(self.snapshot["articles"]))
-        self.assertGreaterEqual(sum(map(len, self.rows.values())), 120)
+        self.assertGreaterEqual(sum(map(len, self.rows.values())), 204)
         for law, rows in self.rows.items():
             for q in rows:
                 with self.subTest(law=law, id=q["id"]):
@@ -50,6 +50,75 @@ class CatalogTest(unittest.TestCase):
             "3a49eeac87be6336096adcf86460e0628801458b42bb18c7f29711812f8b09ce",
         )
 
+    def test_scope_and_answer_compatibility(self):
+        # Both active and paused sets store the scope, ID and 1-based answer.
+        keys = sorted(
+            [q["id"], law, q["prompt"], q["answer"], *q["distractors"], q["level"], "judgment" in q]
+            for law, rows in self.rows.items() for q in rows if q["id"] < 204
+        )
+        self.assertEqual([k[0] for k in keys], list(range(204)))
+        raw = json.dumps(keys, ensure_ascii=False, separators=(",", ":")).encode()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "66c4395970cd44a0fcc9149645f695d5b20f9e1da8957ec7e667a823aa24c611")
+
+    def test_levels_and_cases(self):
+        for i, rows in enumerate(self.rows.values()):
+            self.assertEqual(sum(q["level"] == "case" for q in rows if q["id"] < 192), 24 if i < 2 else 6)
+            for q in rows:
+                self.assertEqual("application" in q, q["level"] == "case")
+                if q["level"] == "case":
+                    self.assertNotIn(q["application"], q["feedback"])
+        for change in [{"level": "other"}, {"application": ""}, {"application": "不要"}]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                rows = deepcopy(self.rows)
+                rows["patent"][0].update(change)
+                build.validate(rows, self.snapshot)
+        rows = deepcopy(self.rows)
+        rows["patent"][-1]["application"] = rows["patent"][-1]["explanation"]
+        with self.assertRaisesRegex(ValueError, "当てはめ"):
+            build.validate(rows, self.snapshot)
+
+    def test_judgment_references(self):
+        cases = [q for rows in self.rows.values() for q in rows if "judgment" in q]
+        self.assertTrue(all(q["level"] == "case" for q in cases))
+        sources = {
+            q["id"]: q["judgment"]["source"] for q in sorted(cases, key=lambda x:x["id"])
+            if q["id"] < 204
+        }
+        # Keep the link between a case and its court record intact.
+        self.assertEqual(list(sources), list(range(192,204)))
+        self.assertEqual(list(sources.values()), [
+            52790, 52267, 52235, 91473, 54792, 81015,
+            35371, 81012, 86634, 52335, 85145, 89597,
+        ])
+        for change in [
+            {"source": "https://example.com"}, {"source": True}, {"source": 0},
+            {"pages": [0]}, {"pages": []}, {"pages": [1,1]}, {"pages": [5,3]},
+            {"number": "番号"}, {"court": "裁判所"}, {"date": "2026"},
+        ]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                build.check_judgment({**cases[0]["judgment"], **change}, "判例")
+        for law in ("patent","trademark"):
+            with self.subTest(law=law), self.assertRaises(ValueError):
+                rows = deepcopy(self.rows)
+                idx = 0 if law == "patent" else -1
+                rows[law][idx]["judgment"] = cases[0]["judgment"]
+                build.validate(rows, self.snapshot)
+
+    def test_release_order_and_links(self):
+        updates = build.load(build.DATA / "updates.json")
+        build.validate_updates(updates, self.rows)
+        older = updates[-1]
+        for change in [
+            {"id": True}, {"id": older["id"]}, {"date": "2026-02-30"},
+            {"date":"2000-01-01"}, {"changes":[]}, {"title":""},
+            {"changes":[{"heading":"a","text":"b","link":"javascript:alert(1)"}]},
+            {"changes":[{"heading":"a","text":"b","link":"q999999"}]},
+            {"changes":[{"heading":"a","text":"b","link":"q12?type=demo"}]},
+        ]:
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                build.validate_updates([{**updates[0], **change}, older], self.rows)
+
     def test_glossary(self):
         readings = build.load(build.DATA / "readings.json")
         released = {
@@ -61,6 +130,13 @@ class CatalogTest(unittest.TestCase):
         }
         self.assertEqual(len(released), 185)
         self.assertFalse(released - readings.keys())
+        build.check_readings(self.rows, readings)
+        current = {re.sub(r"（[ぁ-ゖー]+）$", "", term)
+                   for rows in self.rows.values() for q in rows if q["id"] < 204 for term in q["terms"]}
+        self.assertEqual(len(current),276)
+        del readings["新規性"]
+        with self.assertRaisesRegex(ValueError,"新規性"):
+            build.check_readings(self.rows, readings)
         for name, value in readings.items():
             self.assertRegex(value, r"^[ぁ-ゖー]+$", name)
 

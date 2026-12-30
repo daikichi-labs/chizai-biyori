@@ -1,0 +1,138 @@
+.recap-link {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  font-weight: 650;
+  gap: 10px;
+}
+.recap .totals {
+  margin: 19px 0;
+}
+.recap h2 {
+  margin: 24px 0 6px;
+}
+.recap p {
+  font-size: 15px;
+  line-height: 1.75;
+  margin: 6px 0 12px;
+}
+.recap small,
+.week-label span,
+.recap .confidence-counts {
+  color: #496353;
+  font-size: 14px;
+}
+.recap .confidence-counts {
+  margin-top: 12px;
+  text-align: center;
+}
+.week-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.week-chart {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: 5px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style-type: none;
+}
+.week-chart li {
+  text-align: center;
+}
+.week-chart li b {
+  display: block;
+  font-size: 14px;
+  color: #225638;
+}
+.week-chart li > div {
+  background: #f2f5ee;
+  margin: 4px auto;
+  border-radius: 7px;
+  width: min(85%,32px);
+  height: 74px;
+  display: flex;
+  align-items: flex-end;
+}
+.week-chart li span {
+  width: 100%;
+  background: #558359;
+  border-radius: inherit;
+}
+.week-chart [aria-current] span {
+  background: #226147;
+}
+.week-chart [aria-current] small {
+  font-weight: 700;
+  color: #1f6039;
+}
+.recap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  margin: 12px 0;
+}
+.recap th,.recap td {
+  padding: 10px 4px;
+  border-bottom: 1px solid #e4eadd;
+}
+.recap th:first-child {
+  text-align: left;
+}
+.recap thead {
+  color: #456353;
+  background: #f1f4ec;
+  font-size: 13px;
+}
+.recap-next {
+  background: #f8f6ed;
+  border-radius: 19px;
+  padding: 18px;
+  margin: 22px 0;
+}
+.recap-next h2 {
+  margin: 4px 0;
+}
+.recap-next .primary {
+  margin: 12px 0 0;
+}
+.share-report textarea {
+  background: #fffefa;
+  border: 1px solid #b3c8ae;
+  border-radius: 10px;
+  width: 100%;
+  color: inherit;
+  resize: vertical;
+  font: inherit;
+  font-size: 16px;
+  padding: 12px;
+}
+.guide .share-report button {
+  width: 100%;
+  background: #e8f1e4;
+}
+.share-report [role=status] {
+  font-size: 14px;
+  color: #285d3e;
+}
+@media (max-width: 400px) {
+  .recap table, .recap p {
+    font-size: 14px;
+  }
+  .recap thead, .recap small, .week-label span, .recap .confidence-counts {
+    font-size: 13px;
+  }
+  .recap-next {
+    padding: 14px;
+  }
+  .recap-next .primary {
+    padding: 11px 7px;
+    font-size: 15px;
+  }
+}

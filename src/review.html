@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>教材の確認と部分修正｜知財びより</title>
+<style>
+* {box-sizing:border-box}
+body {font:16px/1.7 "Hiragino Sans","Yu Gothic",sans-serif;margin:24px auto 64px;max-width:820px;padding:0 16px;background:#faf9f4;color:#244335;overflow-wrap:anywhere}
+small,#status {color:#50695b;font-size:14px}
+h1 {font-size:clamp(20px,5vw,28px);margin:0}
+h2 {font-size:17px;margin:16px 0 6px}
+p {margin:6px 0 12px}
+header {padding:18px 20px;background:#e6efdf;border-radius:21px}
+header p,.tip {font-size:14px;color:#405c4c}
+#filters,.tools {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 8px}
+button,input,textarea,select {background:white;color:inherit;border:1px solid #b4caba;font:inherit;max-width:100%;border-radius:12px;padding:9px 12px}
+button,summary {font-weight:650;cursor:pointer}
+button {font-size:14px;color:#205839}
+button.primary {background:#236449;color:white;border-color:transparent}
+input[type=search] {flex:1 1 255px;min-width:0}
+select {min-width:0;flex:1 1 132px}
+#count {margin-right:auto;font-size:14px}
+#status:not(:empty) {background:#fff8d8;padding:10px 14px;border-radius:12px;margin:10px 0}
+a {color:#245c43}
+#list>details {background:#fff;border:1px solid #e0e6db;margin:9px 0;padding:0 18px;border-radius:16px}
+summary {padding:14px 0}
+summary small {font-weight:500;margin-right:10px}
+summary b {display:block;margin-top:2px}
+#list>details[open]>summary {border-bottom:1px solid #e1e8dc;margin-bottom:16px}
+#list>details[open] {padding-bottom:15px}
+mark {font-weight:bold;color:#194432;background:linear-gradient(transparent 60%,#ffe5a1 60%)}
+ul {padding-left:24px}
+li {margin:8px 0}
+li p {color:#586858;font-size:14px;margin:4px 0}
+.answer {border-radius:14px;padding:14px;background:#edf4e8;margin:12px 0}
+.answer p:last-child {margin-bottom:0}
+dt {font-weight:bold;color:#325b40}
+dd {margin:0 0 10px}
+blockquote {white-space:pre-line;padding:10px 12px;margin:0 0 8px;background:#faf9f4;border-left:3px solid #88ab81;max-height:350px;overflow:auto;font-size:15px}
+details details {border-top:1px solid #dfe8dd}
+details details summary {color:#226449;font-size:15px}
+label {display:block;font-weight:650;color:#2b563f;font-size:14px;margin:14px 0 5px}
+textarea {display:block;width:100%;line-height:1.6;resize:vertical;margin-bottom:12px;min-height:60px}
+textarea.changed {border-color:#ac691f;background:#fff7de}
+form [role=status] {display:block;color:#764919;font-size:14px;margin-top:8px}
+#list:empty:after {content:'一致する問題はありません。';display:block;padding:20px 0}
+@media(max-width:400px){
+ body {margin-top:12px;padding:0 12px}
+ header,#list>details {padding-left:14px;padding-right:14px}
+ .tools button {padding:9px}
+ select {flex-basis:116px;font-size:14px}
+}
+@media print {
+ header p,.tools,#filters,form,.edit,#status {display:none}
+ details {break-inside:avoid}
+}
+.judgment {font-size:14px;border-left:3px solid #d4ae69;padding:8px 12px}
+.judgment > * {display:block}
+.judgment a {display:inline-block;margin:5px 8px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <small>知財びより　教材確認用</small>
+  <h1>教材の確認と部分修正</h1>
+  <p>論点を開くと正解・解説・用語・条文を確認できます。学習記録には触れません。修正案は問題ごとにファイルに保存してください。閉じると未保存の変更は消えます。</p>
+  <button id="resume">保存した修正案を開く</button>
+  <input id="file" type="file" accept=".json,application/json" hidden>
+</header>
+<main>
+<div id="status" role="status"></div>
+<div id="filters">
+  <input id="query" type="search" aria-label="問題の検索" placeholder="論点・条文・問題ID（例 #120）">
+  <select id="subject" aria-label="分野"><option value="">全分野</option></select>
+  <select id="level" aria-label="難易度"><option value="">全難易度</option></select>
+</div>
+<div class="tools">
+  <b id="count" role="status"></b>
+  <button id="clear">絞り込み解除</button>
+  <button id="expand">すべて開く</button>
+</div>
+<section id="list" aria-label="教材の一覧"></section>
+</main>
+<script>
+{{JUDGMENTS}}
+</script>
+<script id="lessons" type="application/json">{{BANK}}</script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const {items, subjects, articles, retrieved} = JSON.parse($('lessons').textContent);
+const levels = {basic:'基礎', standard:'標準', case:'応用事例'};
+const format = 'chizai-biyori-patch/1';
+const rows = new Map();
+const esc = (t) => String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const norm = (t) => t.normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+const article = (q) => subjects[q.subject].name + ' 第' + q.article.replace('_','条の').replace(/_/g,'の') + (q.article.includes('_')?'':'条');
+function highlight(text, parts) {
+  let last=0, result='';
+  for(const part of parts){
+    const pos=text.indexOf(part,last);
+    if(pos<0)continue;
+    result+=esc(text.slice(last,pos))+'<mark>'+esc(part)+'</mark>';
+    last=pos+part.length;
+  }
+  return result+esc(text.slice(last));
+}
+function fields(q) {
+  const data=[['topic','論点名',q.topic],['explanation','正解の理由',q.explanation]];
+  if(q.application)data.push(['application','事例への当てはめ',q.application]);
+  q.feedback.forEach((v,i)=>data.push(['feedback.'+i,'誤答「'+q.distractors[i]+'」の解説',v]));
+  for(const [k,v] of Object.entries(q.terms))data.push(['terms.'+k,'用語「'+k+'」の説明',v]);
+  for(const key of ['promptFocus','lawFocus']){
+    q[key].forEach((v,i)=>data.push([key+'.'+i, (key==='lawFocus'?'条文':'問題文')+'の強調部分 '+(i+1),v]));
+  }
+  return data;
+}
+function content(q) {
+  const law=subjects[q.subject].law;
+  return `<p>${highlight(q.prompt,q.promptFocus)}</p>
+    <div class="answer"><b>正解　${esc(q.answer)}</b>
+      <p>${esc(q.explanation)}</p>
+      ${q.application?`<b>${q.judgment?'この判決では':'この事例では'}</b><p>${esc(q.application)}</p>`:''}</div>
+    ${judgmentSource(q)}
+    <h2>誤答とその理由</h2>
+    <ul>${q.distractors.map((x,i)=>`<li><b>${esc(x)}</b><p>${esc(q.feedback[i])}</p></li>`).join('')}</ul>
+    <h2>用語</h2><dl>${Object.entries(q.terms).map(([t,v])=>`<dt>${esc(t)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+    <details class="law"><summary>${article(q)}の原文を確認</summary>
+      <blockquote tabindex="0">${highlight(articles[q.subject][q.article],q.lawFocus)}</blockquote>
+      <p><a rel="noopener" target="_blank" href="https://laws.e-gov.go.jp/law/${law}#Mp-At_${q.article}">e-Gov法令検索 ↗</a> <small>${retrieved} 取得</small></p>
+    </details>
+    <details class="edit"><summary>この問題の修正案を作る</summary>
+      <p class="tip">直したい欄だけ変更します。設問や選択肢を変えたい場合は、問題IDを添えて開発者にお知らせください。ファイル保存だけでは公開されません。</p>
+      <form>
+        ${fields(q).map(([,label,value],i)=>`<label for="q${q.id}-${i}">${esc(label)}</label>
+          <textarea required rows="${value.length>35?3:2}" id="q${q.id}-${i}">${esc(value)}</textarea>`).join('')}
+        <button class="primary">変更箇所だけ保存（JSON）</button>
+        <span role="status"></span>
+      </form>
+    </details>`;
+}
+function edits(row) {
+  return Object.fromEntries(row.fields.flatMap(([key,,original],i)=>{
+    const el=row.inputs[i],value=el.value.trim();
+    el.classList.toggle('changed',original!==value);
+    return original===value?[]:[[key,value]];
+  }));
+}
+function validate(row,changes) {
+  const originals=new Map(row.fields.map(([key,,v])=>[key,v]));
+  for(const [key,value] of Object.entries(changes)) {
+    if(!originals.has(key)||typeof value!=='string'||!value||value!==value.trim())throw Error('項目名と内容を確認してください。');
+  }
+  const value=(key)=>changes[key]??originals.get(key);
+  if(value('feedback.0')===value('feedback.1'))throw Error('選択肢ごとに違う理由を書いてください。');
+  if(value('application')===value('explanation'))throw Error('事例への当てはめと条文の説明を書き分けてください。');
+  for(const [key,body] of [['promptFocus',row.q.prompt],['lawFocus',articles[row.q.subject][row.q.article]]]){
+    let end=0;
+    for(let i=0;i<row.q[key].length;i++) {
+      const part=value(key+'.'+i);
+      const offset=body.indexOf(part,end);
+      if(offset<0)throw Error((key==='lawFocus'?'条文':'問題文')+'の強調部分 '+(i+1)+' が見つかりません。原文の表記と順番を確認してください。');
+      end=offset+part.length;
+    }
+  }
+}
+function fill(row) {
+  if(row.form)return;
+  const {el,q}=row;
+  el.insertAdjacentHTML('beforeend',content(q));
+  const form=row.form=el.querySelector('form'), msg=form.querySelector('[role=status]');
+  row.inputs=[...form.querySelectorAll('textarea')];
+  row.fields=fields(q);
+  el.querySelector('.law').ontoggle=(event)=>{
+    if(!event.target.open)return;
+    const box=el.querySelector('blockquote');
+    const mark=box.querySelector('mark');
+    if(mark)box.scrollTop=mark.getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop-32;
+  };
+  form.oninput=()=>{msg.textContent=Object.keys(edits(row)).length+'か所の変更';};
+  form.onsubmit=(event)=>{
+    event.preventDefault();
+    try{
+      const changes=edits(row);
+      if(!Object.keys(changes).length)throw Error('変更はありません。');
+      validate(row,changes);
+      const json=JSON.stringify({format,id:q.id,revision:q.revision,changes},null,2);
+      const blob=new Blob([json],{type:'application/json'});
+      if(blob.size>256*1024)throw Error('修正案は256KB以内にしてください。');
+      const url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;
+      a.download='lesson-patch-'+q.id+'-'+q.revision+'.json';
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),5000);
+      msg.textContent='修正案をダウンロードしました。再開するときは「保存した修正案を開く」を使います。';
+    }catch(e){msg.textContent=e.message;}
+  };
+}
+function selectRows() {
+  const term=norm($('query').value), exact=/^#\d+$/.test(term);
+  let count=0;
+  for(const {q,el,index} of rows.values()) {
+    const show=(!$('subject').value||q.subject===Number($('subject').value))
+      &&(!$('level').value||q.level===$('level').value)
+      &&(exact?'#'+q.id===term:index.includes(term));
+    el.hidden=!show;
+    count+=Number(show);
+  }
+  $('count').textContent=count+' / '+items.length+'問';
+  $('expand').textContent='すべて開く';
+}
+function selectOne(row) {
+  $('query').value='#'+row.q.id;
+  $('level').value=$('subject').value='';
+  selectRows();
+  fill(row);
+  row.el.open=true;
+}
+subjects.forEach(({name},index)=>$('subject').add(new Option(name,String(index))));
+for(const [level,name] of Object.entries(levels))$('level').add(new Option(name,level));
+for(const q of items) {
+  const el=document.createElement('details');
+  el.dataset.id=q.id;
+  el.innerHTML=`<summary><small>#${q.id}　${q.judgment?'最高裁判例':levels[q.level]}　${article(q)}</small><b>${esc(q.topic)}</b></summary>`;
+  const row={q,el,index:norm([article(q),'#'+q.id,judgmentTerms(q),q.topic,q.prompt,q.answer,...q.distractors,q.explanation,q.application,...q.feedback,...Object.keys(q.terms),...Object.values(q.terms)].join(' '))};
+  rows.set(q.id,row);
+  el.ontoggle=()=>{if(el.open)fill(row);};
+  $('list').append(el);
+}
+$('filters').oninput=selectRows;
+$('clear').onclick=()=>{$('query').value=$('subject').value=$('level').value='';selectRows();};
+$('expand').onclick=()=>{
+  const open=$('expand').textContent==='すべて開く';
+  for(const row of rows.values())if(!row.el.hidden)row.el.open=open;
+  $('expand').textContent=open?'すべて閉じる':'すべて開く';
+};
+$('resume').onclick=()=>$('file').click();
+$('file').onchange=async(event)=>{
+  const field=event.target,file=field.files[0];
+  if(!file)return;
+  const msg=$('status');
+  try{
+    if(file.size>256*1024)throw Error('ファイルは256KB以内にしてください。');
+    const patch=JSON.parse(await file.text());
+    const row=rows.get(patch?.id);
+    if(!row||patch.format!==format||Object.keys(patch).length!==4||!patch.changes||
+       typeof patch.changes!=='object'||Array.isArray(patch.changes)||!Object.keys(patch.changes).length)
+      throw Error('教材確認用の修正案ファイルを選んでください。');
+    if(row.q.revision!==patch.revision)throw Error('この問題は更新されています。元の教材と修正案を確認してください。');
+    fill(row);
+    validate(row,patch.changes);
+    if(Object.keys(edits(row)).length&&!confirm('この問題の編集中の内容をファイルの内容で置き換えますか？'))return;
+    selectOne(row);
+    row.el.querySelector('.edit').open=true;
+    row.fields.forEach(([key,,original],i)=>{row.inputs[i].value=patch.changes[key]??original;});
+    row.form.oninput();
+    msg.textContent='#'+row.q.id+' の修正案を開きました。変更した欄を色で示しています。';
+    row.el.querySelector('.changed')?.focus();
+  }catch(e){msg.textContent=e instanceof SyntaxError?'JSONを読み込めませんでした。':e.message;}
+  finally{field.value='';}
+};
+const initial=/^#\d+$/.test(location.hash)&&rows.get(Number(location.hash.slice(1)));
+if(initial)selectOne(initial);
+else selectRows();
+</script>
+</body>
+</html>

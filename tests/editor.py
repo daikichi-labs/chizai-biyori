@@ -48,6 +48,12 @@ def test(work):
             page.click("button[type=submit]")
             assert "それぞれの選択肢" in page.inner_text("#msg")
             page.fill("[name=why2]", why2)
+            if name == "patent":
+                page.select_option("[name=level]", "case")
+                assert page.locator("[name=application]").is_visible()
+                page.fill("[name=application]", "検証用の事例への当てはめです。")
+            else:
+                assert not page.locator("[name=application]").is_visible()
             with page.expect_download() as download:
                 page.click("button[type=submit]")
             path = work / download.value.suggested_filename
@@ -55,6 +61,7 @@ def test(work):
             files.append(path)
             draft = json.loads(path.read_text(encoding="utf-8"))
             assert draft["subject"] == name and draft["feedback"] == [why1, why2]
+            assert ("application" in draft) == (draft["level"] == "case") == (name == "patent")
         browser.close()
     assert not errors, errors
     run(command + ["--add", *files], cwd=work, check=True)

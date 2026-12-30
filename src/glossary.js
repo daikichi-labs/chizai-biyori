@@ -21,21 +21,24 @@ function makeGlossary() {
 }
 const dictionary = makeGlossary();
 
+function courseWords() {
+  return dictionary.filter(({examples}) => examples.some(({question}) => inCourse(question)));
+}
 function glossaryLink() {
   return `<button class="glossary-link" onclick="glossary()">${icon(4)}
-  <span>知財の用語帳<small>${dictionary.length}語をことばや読み方で検索</small></span>${icon(8)}</button>`;
+  <span>知財の用語帳<small>${courseWords().length}語をことばや読み方で検索</small></span>${icon(8)}</button>`;
 }
 function glossary() {
   frame(
     `<article class="notebook glossary">
     <div class="row notebook-title"><h1>知財の用語帳</h1>
       <button onclick="notebook()">${icon(11)}復習ノート</button></div>
-    <p>気になる用語を開いて、意味と関連する問題を確認できます。</p>
+    ${courseLink(true)}<p>関連する問題と、学習用に書いたやさしい説明を掲載しています。<a href="#sources">用語の出典</a></p>
     <div class="filters">
       <div class="search">${icon(12)}<input type="search" id="wordSearch" aria-label="用語・読み方" placeholder="例　しんぽせい、進歩性" oninput="renderWords()"></div>
       <select id="wordLaw" aria-label="用語の分野" onchange="renderWords()">
         <option value="-1">すべての分野</option>
-        ${subjects.map(({ name }, i) => `<option value="${i}">${name}</option>`).join('')}
+        ${courseOptions()}
       </select>
     </div>
     <div class="kana" role="group" aria-label="五十音">
@@ -76,7 +79,7 @@ function renderWords() {
   const result = [];
   const enabled = new Set();
   for (const { name, kana: reading, examples } of dictionary) {
-    const list = examples.filter(({ question: q }) => subject === -1 || subject === q.subject);
+    const list = examples.filter(({ question: q }) => inCourse(q) && (subject === -1 || subject === q.subject));
     if (!list.length) continue;
     const index = initials.findIndex((regex) => regex?.test(reading[0]));
     enabled.add(index);
@@ -101,6 +104,6 @@ function renderWords() {
 }
 function practiceWord(id) {
   const cat = byId.get(id).subject,
-    rows = groups[cat].filter((q) => q.id !== id);
+    rows = coursePool(cat).filter((q) => q.id !== id);
   beginSet([id, ...LearningCore.select(rows, s.h, size - 1)], cat, 'mix');
 }

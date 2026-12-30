@@ -1,4 +1,6 @@
 /editor.html
+/review.html
+/lesson-patch-*.json
 /draft-*.json
 __pycache__/
 .venv/

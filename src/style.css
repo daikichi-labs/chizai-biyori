@@ -117,7 +117,7 @@ p {
 .row {
   justify-content: space-between;
 }
-h2 {
+h2, h1.prompt {
   font-size: 21px;
   margin: 0;
 }
@@ -125,7 +125,7 @@ h2 {
   margin: 35px 0 16px;
 }
 small {
-  color: #68786f;
+  color: #53695b;
   font-size: 13px;
 }
 .grid {
@@ -211,7 +211,7 @@ progress {
 }
 footer {
   text-align: center;
-  color: #728075;
+  color: #576d5e;
   font-size: 13px;
   margin: 30px 0;
 }
@@ -288,7 +288,7 @@ a {
   .section {
     margin-top: 24px;
   }
-  h2 {
+  h2, h1.prompt {
     font-size: 18px;
   }
   article {
@@ -398,7 +398,8 @@ details p {
   background: white;
   border-left: 3px solid #82a989;
 }
-h2.prompt {
+h1.prompt {
+  letter-spacing: 0;
   font-weight: 400;
 }
 .focus {

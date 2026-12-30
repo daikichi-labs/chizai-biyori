@@ -40,6 +40,7 @@
       padding: 20px;
       margin: 16px 0;
     }
+    [hidden] { display: none !important; }
     label {
       display: block;
       font-size: 14px;
@@ -112,6 +113,7 @@
     }
   </style>
   <header><b>知財びより</b><small>教材作成用</small></header>
+  <main>
   <h1>問題の下書き</h1>
   <p>
     1問ずつ入力して、下書きをファイルに保存できます。内容は外部に送信されません。ページを閉じる前に保存してください。
@@ -132,6 +134,11 @@
     </section>
     <section>
       <h2>2　三択問題</h2>
+      <label>難易度<select name="level">
+        <option value="basic">基礎</option>
+        <option value="standard">標準</option>
+        <option value="case">応用事例</option>
+      </select></label>
       <label>論点名<input required name="topic" placeholder="例　共同出願" /></label>
       <label>問題文<textarea required name="prompt"></textarea></label>
       <label
@@ -148,6 +155,8 @@
     <section>
       <h2>3　解説と用語</h2>
       <label>正解の理由<textarea required name="explanation"></textarea></label>
+      <label id="applicationField" hidden>事例への当てはめ<textarea disabled
+        name="application" placeholder="どの事実が、どの条件を満たすかを書きます。"></textarea></label>
       <label
         >用語と意味 <small>1行に1語ずつ、全角の「＝」で区切ってください</small
         ><textarea
@@ -164,6 +173,7 @@
     </div>
     <p>保存したJSONファイルは、アプリの開発者に渡して取り込めます。保存だけでは公開されません。</p>
   </form>
+  </main>
   <script type="application/json" id="catalog">
     {{CATALOG}}
   </script>
@@ -191,6 +201,14 @@
     }
     subject.onchange = articles;
     article.onchange = show;
+    function showApplication() {
+      const enabled = fields.level.value === 'case';
+      document.getElementById('applicationField').hidden = !enabled;
+      fields.application.disabled = !enabled;
+      fields.application.required = enabled;
+    }
+    fields.level.onchange = showApplication;
+    showApplication();
     articles();
     function setField(key, value) {
       fields.namedItem(key).value = value;
@@ -205,6 +223,9 @@
       article.value = q.article;
       show();
       for (const key of ['topic', 'prompt', 'answer', 'explanation']) setField(key, q[key]);
+      setField('level', q.level);
+      setField('application', q.application || '');
+      showApplication();
       setField('wrong1', q.distractors[0]);
       setField('wrong2', q.distractors[1]);
       setField('why1', q.feedback?.[0] || '');

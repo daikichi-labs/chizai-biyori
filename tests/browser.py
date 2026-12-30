@@ -72,7 +72,7 @@ def exercise(page):
     page.reload()
     # Every question gets a correct answer once, including the original content.
     report = page.evaluate("""()=>{
-      let tested=new Set(), rounds=0
+      let tested=new Set(), rounds=0, highlights=0
       const expect=(ok,msg)=>{if(!ok)throw Error(msg)}
       for(let cat=0;cat<subjects.length;cat++){
         let group=items.filter(q=>q.subject===cat)
@@ -98,6 +98,29 @@ def exercise(page):
             expect(panel.querySelectorAll('.focus').length===q.lawFocus.length,'law focus '+id)
             expect(mark.getBoundingClientRect().top < panel.getBoundingClientRect().bottom,'focus below fold '+id)
             expect(mark.getBoundingClientRect().bottom > panel.getBoundingClientRect().top,'focus above fold '+id)
+            const nav=document.querySelector('.law-nav')
+            const length=q.lawFocus.length
+            highlights+=length
+            expect(!!nav===(length>1),'controls '+id)
+            if(nav){
+              const [previous,forward]=nav.querySelectorAll('button')
+              const pageY=window.scrollY
+              previous.click()
+              for(let j=0;j<length;j++){
+                const active=panel.querySelector('[aria-current]')
+                expect(active?.textContent===q.lawFocus[j],'active text '+id+' '+j)
+                expect(nav.querySelector('b').textContent==='強調 '+(j+1)+' / '+length,'counter')
+                expect(nav.querySelector('.sr-only').textContent.trim()===active.textContent,'spoken text')
+                expect(previous.getAttribute('aria-disabled')===String(j===0),'first')
+                expect(forward.getAttribute('aria-disabled')===String(j===length-1),'last')
+                const rect=active.getBoundingClientRect(), box=panel.getBoundingClientRect()
+                expect(rect.top>=box.top-1&&rect.top<box.bottom,'outside '+id+' '+j)
+                forward.click()
+              }
+              expect(Number(panel.dataset.position)===length-1,'last marker')
+              for(let j=1;j<length;j++)previous.click()
+              expect(panel.dataset.position==='0'&&window.scrollY===pageY,'panel moved '+id)
+            }
             document.querySelector('.terms summary').click()
             expect(document.querySelectorAll('dt').length===Object.keys(q.terms).length,'glossary '+id)
             expect(document.body.scrollWidth<=innerWidth,'overflow '+id)
@@ -117,9 +140,9 @@ def exercise(page):
         }
       }
       expect(tested.size===items.length,'questions not tested')
-      return [tested.size,rounds]
+      return [tested.size,rounds,highlights]
     }""")
-    print("PASS all items, highlights, terms, scores. Questions / sets", report)
+    print("PASS all items, highlights, terms, scores. Questions / sets / statute matches", report)
     page.evaluate("localStorage.removeItem('chizai')")
     page.reload()
     page.evaluate("""()=>{

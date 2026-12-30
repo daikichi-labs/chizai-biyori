@@ -61,7 +61,7 @@ function backupPanel() {
   return `<details class="transfer" id="transfer">
     <summary>学習記録のバックアップ・復元</summary>
     <p>端末の変更やホーム画面への追加前に、今の記録をファイルに保存できます。新しい環境で同じファイルを読み込むと続きから学べます。</p>
-    <p>回答履歴・中断中の問題・カレンダー・原文の表示設定・しおり・メモを含みます。個人用のファイルとして保管してください。</p>
+    <p>回答履歴・コースと難易度・設定ごとに中断中の問題・カレンダー・原文の表示設定・しおり・メモを含みます。個人用のファイルとして保管してください。</p>
     <div class="backup-controls">
       <button onclick="downloadRecord()">記録を保存（JSON）</button>
       <button onclick="document.getElementById('restoreFile').click()">ファイルから復元</button>
@@ -91,7 +91,7 @@ async function restoreFile(field) {
       warnAboutTab();
       return;
     }
-    const msg = `今の記録（累計${current.attempts}問）を次の記録で置き換えますか？\n\n挑戦済み ${seen}問　累計 ${attempts}問\nしおり ${incoming.bookmarks.length}問　メモ ${Object.keys(incoming.memos).length}件\n中断中のセット ${incoming.run ? 'あり' : 'なし'}\n\n記録は合算されません。`;
+    const msg = `今の記録（累計${current.attempts}問）を次の記録で置き換えますか？\n\n挑戦済み ${seen}問　累計 ${attempts}問\nしおり ${incoming.bookmarks.length}問　メモ ${Object.keys(incoming.memos).length}件\nコース ${Courses.name(incoming.scope)}\n中断中のセット ${Number(!!incoming.run) + Object.keys(incoming.paused).length}件\n\n記録は合算されません。`;
     if (!confirm(msg)) {
       status.textContent = '復元を取り消しました。今の記録は変わりません。';
       return;

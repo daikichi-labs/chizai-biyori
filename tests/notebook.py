@@ -111,7 +111,14 @@ def check_notes(page):
     assert page.locator(".empty").is_visible()
     page.click(".empty button")
     page.select_option("select[aria-label=分野]", label="不正競争防止法")
-    assert page.locator(".notebook-item").count() == 12
+    # The 18 unfair-competition questions span two pages after the case release.
+    count = page.evaluate("items.filter(q=>q.subject===5).length")
+    assert count >= 18 and page.locator(".notebook-item").count() == 15
+    while page.locator("#moreNotes button").count():
+        page.click("#moreNotes button")
+    assert page.locator(".notebook-item").count() == count
+    assert page.evaluate("""[...document.querySelectorAll('[data-note]')].every(
+        row => byId.get(Number(row.dataset.note)).subject === 5)""")
     search.fill("営業秘密の三要件")
     expect(page.locator(".notebook-item")).to_have_count(1)
     page.click(".notebook-item > summary")

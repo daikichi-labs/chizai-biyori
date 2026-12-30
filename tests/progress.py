@@ -97,6 +97,7 @@ def check(base, browser, server):
     assert "要復習" in page.inner_text(".result")
     page.click("nav button:last-child")
     page.click(".album-link")
+    page.wait_for_selector(".owl-shelf button[aria-pressed=true]")
     assert page.locator(".owl-shelf button:not([disabled])").count()==2
     assert "若葉" in page.inner_text(".album figcaption")
     before=page.evaluate("localStorage.chizai")
